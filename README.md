@@ -182,3 +182,4 @@
   syncCanvasSize();
 })();
 </script>
+</body
