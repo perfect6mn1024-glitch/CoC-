@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoC マップメーカー Pro v30 - クトゥルフ神話TRPG 間取り・探索マップ作成ツール</title>
+    <!-- Tailwind CSS (オンライン時はフルUI適用) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PptxGenJS (PowerPoint .pptx export) -->
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&family=Shippori+Mincho:wght@600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* === v26ベース＋オフラインでも絶対に崩れない最低限のフォールバックCSS === */
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; height: 100%; }
+        body {
+            font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #0f172a;
+            color: #f1f5f9;
+            display: flex;
+            flex-direction: column;
+        }
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .flex-1 { flex: 1 1 0%; }
+        .flex-wrap { flex-wrap: wrap; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .shrink-0 { flex-shrink: 0; }
+        .overflow-hidden { overflow: hidden; }
+        .overflow-y-auto { overflow-y: auto; }
+        .relative { position: relative; }
+        .absolute { position: absolute; }
+        .fixed { position: fixed; }
+        .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+        .z-20 { z-index: 20; }
+        .z-30 { z-index: 30; }
+        .z-40 { z-index: 40; }
+        .z-50 { z-index: 50; }
+        .grid { display: grid; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .gap-1 { gap: 0.25rem; }
+        .gap-1\.5 { gap: 0.375rem; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-2\.5 { gap: 0.625rem; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+
+        /* 高視認性スクロールバー（移動バー） */
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 6px; border: 2px solid #020617; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        ::-webkit-scrollbar-corner { background: #020617; }
+
+        .move-scroll-track {
+            background-color: #090d16;
+            scrollbar-width: auto;
+            scrollbar-color: #6366f1 #090d16;
+        }
+        .move-scroll-track::-webkit-scrollbar { width: 14px; height: 14px; }
+        .move-scroll-track::-webkit-scrollbar-track { background: #090d16; border-left: 1px solid #1e293b; border-top: 1px solid #1e293b; }
+        .move-scroll-track::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 7px; border: 2px solid #090d16; min-width: 36px; min-height: 36px; }
+        .move-scroll-track::-webkit-scrollbar-thumb:hover { background: #818cf8; }
+
+        canvas { touch-action: none; display: block; }
+        .tool-btn.active {
+            background-color: #4f46e5 !important;
+            color: #ffffff !important;
+            border-color: #818cf8 !important;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+        }
+        .theme-btn.active, .tpl-btn.active {
+            border-color: #818cf8 !important;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.45);
+        }
+        .icon-btn.active {
+            background-color: #3730a3 !important;
+            border-color: #818cf8 !important;
+            color: #ffffff !important;
+        }
+        .viewport-bg {
+            background-color: #1e293b;
+            background-image: radial-gradient(#334155 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        #pptTextBoxWrap {
+            transform: translate(-50%, -50%);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        }
+        #pptTextInput { background: transparent; outline: none; }
+
+        /* === v30 階層タブバー === */
+        #floorBar {
+            background: #0b1120;
+            border-bottom: 1px solid #1e293b;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            flex-shrink: 0;
+            z-index: 25;
+        }
+        .floor-tab {
+            padding: 4px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .floor-tab:hover { background: #334155; color: #fff; }
+        .floor-tab.active {
+            background: #4f46e5;
+            border-color: #818cf8;
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+        }
+        .floor-action-btn {
+            padding: 4px 9px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .floor-action-btn:hover { background: #1e293b; color: #fff; }
+
+        /* === v30 2.5D アイソメトリック立体プレビュー === */
+        .iso-stage-wrap {
+            width: 100%;
+            height: 440px;
+            background: radial-gradient(circle at 50% 45%, #1e293b 0%, #020617 100%);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1400px;
+        }
+        .iso-stack {
+            position: relative;
+            width: 420px;
+            height: 315px;
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out;
+        }
+        .iso-layer {
+            position: absolute;
+            inset: 0;
+            border: 2px solid rgba(129, 140, 248, 0.85);
+            border-radius: 6px;
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5);
+            background: #ffffff;
+            overflow: hidden;
+        }
+        .iso-layer canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .iso-layer-badge {
+            position: absolute;
+            top: 6px;
+            left: 8px;
+            background: rgba(15, 23, 42, 0.88);
+            color: #e0e7ff;
+            border: 1px solid #818cf8;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+        /* モーダル共通背景 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 h-screen flex flex-col">
+
+    <!-- 上部ヘッダーバー (v26ベース + v30機能) -->
+    <header class="bg-slate-950 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
+        <!-- アプリタイトル -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-inner shrink-0">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold leading-tight text-white">CoC マップメーカー Pro <span class="text-[10px] font-semibold bg-indigo-600/80 px-1.5 py-0.5 rounded ml-1">v30</span></h1>
+                <p class="text-[10px] text-slate-400 hidden sm:block">v26完全継承 / マルチフロア / 2.5D立体プレビュー / 共有テンプレ / マイテンプレ / 壁吸着扉 / JIS家具パレット</p>
+            </div>
+        </div>
+
+        <!-- 中央：KP / PL 表示モード切り替え -->
+        <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-700">
+            <button id="modePlBtn" class="px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                PLモード (公開用)
+            </button>
+            <button id="modeKpBtn" class="px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-rose-600 text-white shadow">
+                <span class="w-2 h-2 rounded-full bg-rose-200 animate-pulse"></span>
+                KPモード (全表示)
+            </button>
+        </div>
+
+        <!-- 右側：ユーティリティ -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="newMapBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition flex items-center gap-1" title="白紙のマップを新しく作る">
+                <span>＋ 新しく作る</span>
+            </button>
+            <button id="openIsoBtn" class="px-2.5 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-600 border border-violet-500 text-xs font-bold text-white transition flex items-center gap-1" title="全階層を斜め上から見下ろす2.5D立体プレビュー">
+                <span>🏢 立体プレビュー</span>
+            </button>
+            <button id="openSaveMyTplBtn" class="px-2.5 py-1.5 rounded-lg bg-amber-900/70 hover:bg-amber-800 border border-amber-600/80 text-xs font-bold text-amber-100 transition flex items-center gap-1" title="現在のマップをブラウザ内マイテンプレートに登録">
+                <span>⭐ テンプレ登録</span>
+            </button>
+            <button id="openTemplateModalBtn" class="px-2.5 py-1.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-700/70 text-xs font-bold text-indigo-200 transition flex items-center gap-1" title="テンプレートを選択・管理">
+                <span>テンプレート</span>
+            </button>
+            <button id="openMigrationModalBtn" class="px-2.5 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/70 text-xs font-bold text-cyan-200 transition flex items-center gap-1" title="JSONデータの書き出し・コピー・読み込み復元">
+                <span>データ移行</span>
+            </button>
+            <button id="copyBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-medium transition" title="コピー (Ctrl+C)">コピー</button>
+            <button id="pasteBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-medium transition" title="貼り付け (Ctrl+V)">貼付</button>
+            <button id="toggleGridBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">
+                <span id="gridStatusText">グリッド: ON</span>
+            </button>
+            <button id="undoBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-xs font-medium transition" title="元に戻す (Ctrl+Z)">戻す</button>
+            <button id="clearBtn" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-slate-700 text-xs font-medium text-rose-300 transition">全消去</button>
+            <button id="exportBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-500 text-white text-xs font-bold shadow transition">
+                <span id="exportBtnText">PNG保存 (100%)</span>
+            </button>
+            <button id="exportPptxBtn" class="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 border border-orange-500 text-white text-xs font-bold shadow transition">
+                <span>PPTX出力</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- v30 マルチフロア（階層タブ）バー -->
+    <div id="floorBar">
+        <span style="font-size:11px;font-weight:700;color:#94a3b8;margin-right:4px;">階層:</span>
+        <div id="floorTabsContainer" style="display:flex;align-items:center;gap:4px;"></div>
+        <button type="button" id="addFloorBtn" class="floor-action-btn" style="border-color:#6366f1;color:#c7d2fe;">＋ 階を追加</button>
+        <button type="button" id="dupFloorBtn" class="floor-action-btn">複製</button>
+        <button type="button" id="renameFloorBtn" class="floor-action-btn">名前変更</button>
+        <button type="button" id="delFloorBtn" class="floor-action-btn" style="color:#fda4af;">削除</button>
+        <div style="width:1px;height:18px;background:#334155;margin:0 6px;"></div>
+        <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#cbd5e1;cursor:pointer;white-space:nowrap;">
+            <input type="checkbox" id="onionSkinToggle" style="accent-color:#6366f1;">
+            下の階を薄く表示（階段・EV位置合わせ）
+        </label>
+    </div>
+
+    <!-- メイン3カラムレイアウト (v26そのまま) -->
+    <div class="flex flex-1 overflow-hidden relative">
+
+        <!-- 左パネル：テイスト・ツール・扉・家具（v26そのまま） -->
+        <aside class="w-64 bg-slate-950/95 border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto z-20" style="width:256px;">
+            <div class="p-3 space-y-4">
+
+                <!-- 1. テイスト切り替え（4種類） -->
+                <section>
+                    <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">1. マップのテイスト</h2>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-theme="modern" class="theme-btn active rounded-xl border border-slate-700 bg-slate-900 p-2 text-left transition hover:bg-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded bg-white border-2 border-slate-900 shrink-0"></span>
+                            <div>
+                                <div class="text-[11px] font-bold leading-none">現代</div>
+                                <div class="text-[9px] text-slate-400 mt-0.5">JIS建築図面</div>
+                            </div>
+                        </button>
+                        <button data-theme="japanese" class="theme-btn rounded-xl border border-slate-700 bg-slate-900 p-2 text-left transition hover:bg-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded bg-[#f4ebd0] border-2 border-[#2c2520] shrink-0"></span>
+                            <div>
+                                <div class="text-[11px] font-bold leading-none">和風</div>
+                                <div class="text-[9px] text-slate-400 mt-0.5">古地図・和紙</div>
+                            </div>
+                        </button>
+                        <button data-theme="mansion" class="theme-btn rounded-xl border border-slate-700 bg-slate-900 p-2 text-left transition hover:bg-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded bg-[#e8d5b5] border-2 border-[#4a2e1b] shrink-0"></span>
+                            <div>
+                                <div class="text-[11px] font-bold leading-none">洋館</div>
+                                <div class="text-[9px] text-slate-400 mt-0.5">クラシック</div>
+                            </div>
+                        </button>
+                        <button data-theme="dungeon" class="theme-btn rounded-xl border border-slate-700 bg-slate-900 p-2 text-left transition hover:bg-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded bg-[#1b1f27] border-2 border-[#94a3b8] shrink-0"></span>
+                            <div>
+                                <div class="text-[11px] font-bold leading-none">遺跡</div>
+                                <div class="text-[9px] text-slate-400 mt-0.5">ダンジョン</div>
+                            </div>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 2. 基本ツール -->
+                <section>
+                    <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">2. 描画・編集ツール</h2>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-tool="select" class="tool-btn rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2 py-2 text-xs font-medium flex items-center gap-1.5 transition" title="クリック/Shift+クリック/囲み枠で複数選択・ハンドルリサイズ・曲線の曲げ点調整">選択・複数</button>
+                        <button data-tool="pan" class="tool-btn rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2 py-2 text-xs font-medium flex items-center gap-1.5 transition" title="画面移動 (Space+ドラッグ / 中ボタン / 移動バーでも可)">手のひら移動</button>
+                        <button data-tool="room" class="tool-btn active rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2 py-2 text-xs font-medium flex items-center gap-1.5 transition">部屋を描く</button>
+                        <button data-tool="wall" class="tool-btn rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2 py-2 text-xs font-medium flex items-center gap-1.5 transition">壁を引く</button>
+                        <button data-tool="curve" class="tool-btn rounded-xl border border-indigo-800/70 bg-indigo-950/35 hover:bg-indigo-900/50 text-indigo-100 px-2 py-2 text-xs font-bold flex items-center gap-1.5 transition">曲線を描く</button>
+                        <button data-tool="text" class="tool-btn rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2 py-2 text-xs font-medium flex items-center gap-1.5 transition">文字・番号</button>
+                        <button data-tool="erase" class="tool-btn rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2 py-2 text-xs font-medium flex items-center gap-1.5 transition">消しゴム</button>
+                        <button data-tool="kp" class="tool-btn col-span-2 rounded-xl border border-rose-900/70 bg-rose-950/40 hover:bg-rose-900/50 text-rose-200 px-2 py-2 text-xs font-medium flex items-center justify-center gap-1.5 transition">KP専用マーカー配置</button>
+                    </div>
+                </section>
+
+                <!-- 3. 扉（壁に自動スナップ：v26そのまま） -->
+                <section>
+                    <h2 class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                        <span>3. 扉・開口部</span>
+                        <span class="text-[9px] font-normal text-indigo-400">壁に自動吸着</span>
+                    </h2>
+                    <div id="doorPalette" class="grid grid-cols-2 gap-1.5"></div>
+                </section>
+
+                <!-- 4. 家具・アイコン（テイスト連動：v26そのまま） -->
+                <section>
+                    <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                        <span>4. 家具・アイコン</span>
+                        <span id="paletteThemeLabel" class="text-[9px] font-normal text-slate-500">現代（JIS）</span>
+                    </h2>
+                    <div id="furniturePalette" class="grid grid-cols-3 gap-1.5"></div>
+                </section>
+
+                <!-- 5. 文字・探索番号＆テキストスタイル設定 -->
+                <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-2.5">
+                    <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">5. 文字・探索番号＆装飾</h2>
+                    <div class="flex gap-1.5">
+                        <button id="textTypeLabel" class="flex-1 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white border border-indigo-500">部屋名</button>
+                        <button id="textTypeBadge" class="flex-1 py-1 text-[11px] font-bold rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">探索番号 ①</button>
+                    </div>
+                    <input type="text" id="textInput" value="リビング" placeholder="配置する文字" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-400 block">フォント</label>
+                        <select id="defaultFontSelect" class="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                            <option value="gothic">ゴシック体（Noto Sans JP）</option>
+                            <option value="mincho">明朝体（Shippori Mincho）</option>
+                            <option value="maru">丸ゴシック・手書き風（Zen Maru Gothic）</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[10px]">
+                            <span class="font-bold text-slate-400">文字サイズ</span>
+                            <span id="defaultSizeVal" class="font-bold text-indigo-300 tabular-nums">18px</span>
+                        </div>
+                        <input id="defaultSizeRange" type="range" min="12" max="48" step="1" value="18" class="w-full accent-indigo-500 cursor-pointer">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[10px]">
+                            <span class="font-bold text-slate-400">文字カラー</span>
+                            <input id="defaultColorPicker" type="color" value="#0f172a" class="w-6 h-5 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                        <div id="defaultColorSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+                    </div>
+                </section>
+
+                <!-- 6. KP専用マーカー -->
+                <section class="bg-rose-950/25 border border-rose-900/60 rounded-xl p-2.5 space-y-2">
+                    <h2 class="text-[11px] font-bold text-rose-300 uppercase tracking-wider">6. KP専用マーカー</h2>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-kp="secret_door" class="kp-btn icon-btn active rounded-lg border border-rose-800/70 bg-slate-900 p-1.5 text-[11px] font-medium text-rose-200 hover:bg-rose-900/40 transition">秘密の扉</button>
+                        <button data-kp="trap" class="kp-btn rounded-lg border border-rose-800/70 bg-slate-900 p-1.5 text-[11px] font-medium text-rose-200 hover:bg-rose-900/40 transition">罠・ギミック</button>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="kpNoteInput" value="隠し扉あり" placeholder="KPメモ" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-950 border border-rose-900/60 text-xs text-rose-100">
+                        <button data-kp="kp_memo" class="kp-btn px-2 py-1 rounded-lg border border-rose-800/70 bg-slate-900 text-[11px] font-medium text-rose-200 hover:bg-rose-900/40 transition whitespace-nowrap">メモ</button>
+                    </div>
+                </section>
+
+            </div>
+        </aside>
+
+        <!-- 中央キャンバスエリア -->
+        <main class="flex-1 viewport-bg overflow-hidden relative flex flex-col" id="canvasMainArea">
+            <div class="flex-1 flex overflow-hidden relative">
+                <div class="flex-1 overflow-hidden relative" id="canvasViewport">
+                    <canvas id="mapCanvas" class="w-full h-full cursor-crosshair"></canvas>
+
+                    <!-- パワーポイント風テキストボックス -->
+                    <div id="pptTextBoxWrap" class="hidden absolute z-40 rounded-lg border-2 border-indigo-500 bg-white/95 p-1.5 min-w-[150px]">
+                        <div class="flex items-center gap-1 mb-1 pb-1 border-b border-slate-200 text-[10px] text-slate-700 flex-wrap">
+                            <select id="pptFontSelect" class="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 text-slate-900 font-medium">
+                                <option value="gothic">ゴシック</option>
+                                <option value="mincho">明朝</option>
+                                <option value="maru">丸ゴシック</option>
+                            </select>
+                            <input id="pptSizeInput" type="number" min="12" max="48" value="18" class="w-12 px-1 py-0.5 rounded border border-slate-300 bg-slate-50 text-slate-900 font-bold text-center">
+                            <span class="text-slate-500">px</span>
+                            <input id="pptColorInput" type="color" value="#0f172a" class="w-5 h-5 rounded cursor-pointer border border-slate-300 p-0 bg-transparent">
+                            <button id="pptDoneBtn" type="button" class="ml-auto px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-bold">確定</button>
+                        </div>
+                        <input id="pptTextInput" type="text" class="w-full px-1.5 py-0.5 font-bold text-center" placeholder="文字を入力">
+                    </div>
+
+                    <!-- フローティング ズーム操作UI -->
+                    <div class="absolute bottom-4 right-4 z-30 flex items-center gap-1 bg-slate-950/90 backdrop-blur border border-slate-700/80 rounded-xl p-1.5 shadow-2xl">
+                        <button id="zoomOutBtn" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm flex items-center justify-center">−</button>
+                        <span id="zoomLabel" class="w-12 text-center text-xs font-bold text-slate-200 tabular-nums select-none">100%</span>
+                        <button id="zoomInBtn" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm flex items-center justify-center">＋</button>
+                        <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+                        <button id="zoomFitBtn" class="px-2 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">全体</button>
+                        <button id="zoomResetBtn" class="px-2 h-7 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 text-[11px] font-bold">100%</button>
+                    </div>
+
+                    <!-- 左下：現在のテンプレート表示 -->
+                    <div class="absolute bottom-4 left-4 z-20 hidden sm:flex items-center gap-2 bg-slate-950/80 backdrop-blur border border-slate-800 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-300 pointer-events-none">
+                        <span id="currentTemplateBadge" class="font-bold text-indigo-300">テンプレ: 家</span>
+                        <span class="text-slate-600">|</span>
+                        <span id="currentFloorBadge" class="font-bold text-violet-300">1F</span>
+                        <span class="text-slate-600">|</span>
+                        <span>64×48マス</span>
+                    </div>
+
+                    <!-- トースト通知 -->
+                    <div id="toast" class="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-950/95 text-white border border-slate-700 px-4 py-2 rounded-xl shadow-xl text-xs font-bold opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+                        通知
+                    </div>
+                </div>
+
+                <div id="vScrollTrack" class="move-scroll-track w-4 overflow-y-auto shrink-0 z-20">
+                    <div id="vScrollSpacer" class="w-full h-1"></div>
+                </div>
+            </div>
+
+            <div class="h-4 bg-slate-950 border-t border-slate-800 flex shrink-0 z-20">
+                <div id="hScrollTrack" class="move-scroll-track flex-1 overflow-x-auto">
+                    <div id="hScrollSpacer" class="h-full w-1"></div>
+                </div>
+                <div class="w-4 bg-slate-950 border-l border-slate-800 shrink-0"></div>
+            </div>
+        </main>
+
+        <!-- 右パネル：選択中の要素インスペクタ -->
+        <aside class="w-64 bg-slate-950/95 border-l border-slate-800 flex flex-col shrink-0 overflow-y-auto z-20 hidden lg:flex" style="width:256px;">
+            <div class="p-3 space-y-4">
+                <h2 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">選択中の要素</h2>
+                <div id="inspectorEmpty" class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed space-y-2">
+                    <p>マップ上の要素が選択されていません。</p>
+                    <p>・<strong>扉・開口部</strong>は壁の線に近づけると自動吸着します。</p>
+                    <p>・<strong>上の階層タブ</strong>で複数階（ビル）を作成し、<strong>🏢 立体プレビュー</strong>で2.5D表示できます。</p>
+                </div>
+
+                <div id="inspectorContent" class="hidden space-y-3">
+                    <div class="bg-indigo-950/40 border border-indigo-500/40 rounded-xl p-2.5">
+                        <div class="text-[10px] text-indigo-300">選択状態</div>
+                        <div id="inspectorTitle" class="text-sm font-bold text-white mt-0.5">扉</div>
+                    </div>
+                    <div id="inspectorCurveJoinGroup" class="hidden bg-indigo-950/50 border border-indigo-500/60 rounded-xl p-2.5 space-y-2">
+                        <button type="button" id="autoJoinCurvesBtn" class="w-full py-2 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 border border-indigo-400 text-xs font-bold text-white">曲線を自動接続</button>
+                    </div>
+                    <div id="inspectorCurveGroup" class="hidden bg-slate-900/80 border border-indigo-800/50 rounded-xl p-2.5 space-y-2">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="flattenCurveBtn" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200">直線に戻す</button>
+                            <button type="button" id="flipCurveBendBtn" class="py-1.5 px-2 rounded-lg bg-indigo-950 hover:bg-indigo-900 border border-indigo-700 text-[11px] font-bold text-indigo-200">曲げ反転</button>
+                        </div>
+                    </div>
+                    <div id="inspectorSingleTextWrap" class="hidden bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+                        <label class="text-[10px] font-bold text-slate-400 block mb-1">表示テキスト</label>
+                        <input id="inspectorTextInput" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                    </div>
+                    <div id="inspectorDoorGroup" class="hidden space-y-1.5">
+                        <button id="flipDoorBtn" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">開く向きを反転</button>
+                    </div>
+                    <div class="space-y-1.5 pt-1">
+                        <button id="rotateSelectedBtn" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white">
+                            <span id="rotateBtnLabel">90°回転 (R)</span>
+                        </button>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="inspectorCopyBtn" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300">コピー</button>
+                            <button id="deleteSelectedBtn" class="py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-xs font-bold text-white">削除 (Del)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- v30: 2.5D アイソメトリック立体プレビューモーダル -->
+    <div id="isoModal" class="modal-backdrop hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">🏢 2.5D アイソメトリック立体プレビュー</h2>
+                    <p class="text-xs text-slate-400">全階層を斜め上から見下ろして重ね表示します。スライダーで角度・高さ間隔・透明度を調整できます。</p>
+                </div>
+                <button id="closeIsoBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">閉じる</button>
+            </div>
+            <div class="iso-stage-wrap">
+                <div id="isoStack" class="iso-stack"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                <label class="space-y-1 block">
+                    <span>回転角度: <strong id="isoRotVal">35°</strong></span>
+                    <input id="isoRotRange" type="range" min="-60" max="60" value="35" class="w-full accent-indigo-500">
+                </label>
+                <label class="space-y-1 block">
+                    <span>傾き: <strong id="isoTiltVal">58°</strong></span>
+                    <input id="isoTiltRange" type="range" min="25" max="75" value="58" class="w-full accent-indigo-500">
+                </label>
+                <label class="space-y-1 block">
+                    <span>階の間隔: <strong id="isoGapVal">90px</strong></span>
+                    <input id="isoGapRange" type="range" min="30" max="170" value="90" class="w-full accent-indigo-500">
+                </label>
+                <label class="space-y-1 block">
+                    <span>透明度: <strong id="isoOpVal">92%</strong></span>
+                    <input id="isoOpRange" type="range" min="35" max="100" value="92" class="w-full accent-indigo-500">
+                </label>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="downloadIsoPngBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow">立体プレビューをPNG保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- v30: マイテンプレート登録モーダル -->
+    <div id="saveMyTplModal" class="modal-backdrop hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white">⭐ マイテンプレートに登録</h2>
+                <button id="closeSaveMyTplBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">閉じる</button>
+            </div>
+            <p class="text-xs text-slate-400">現在の全階層マップをブラウザ内（<code>localStorage</code>）に保存します。</p>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-300 font-bold mb-1">テンプレート名（必須）</label>
+                    <input id="myTplNameInput" type="text" placeholder="例：雑居ビル（1F〜3F）" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white">
+                </div>
+                <div>
+                    <label class="block text-slate-300 font-bold mb-1">アイコン（絵文字）</label>
+                    <input id="myTplIconInput" type="text" value="🗺️" class="w-24 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-center text-base">
+                </div>
+                <div>
+                    <label class="block text-slate-300 font-bold mb-1">説明メモ（任意）</label>
+                    <input id="myTplDescInput" type="text" placeholder="例：階段とEVの位置を合わせたビル構成" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="confirmSaveMyTplBtn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JSONデータ移行モーダル -->
+    <div id="migrationModal" class="modal-backdrop hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">マップデータ移行（JSON 書き出し・読み込み）</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">複数階層（v30）のJSON出力・復元はもちろん、過去のv26〜v29の単一階層JSONも自動で1Fとして読み込めます。</p>
+                </div>
+                <button id="closeMigrationModalBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">閉じる</button>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-cyan-300">1. 現在のマップをJSON出力・コピー</span>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="refreshJsonExportBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200">最新状態を取得</button>
+                        <button type="button" id="copyJsonBtn" class="px-2.5 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-[11px] font-bold text-white">JSONをコピー</button>
+                        <button type="button" id="downloadJsonBtn" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-[11px] font-bold text-white">JSONファイル保存</button>
+                    </div>
+                </div>
+                <textarea id="jsonTransferTextarea" rows="7" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-slate-200 select-text"></textarea>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-300">2. JSONファイルまたはテキストから復元</span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer">
+                            <span>JSONファイルを選択</span>
+                            <input type="file" id="importJsonFileInput" accept=".json,application/json,text/plain" class="hidden">
+                        </label>
+                        <button type="button" id="importJsonTextBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow">テキスト欄のJSONから復元</button>
+                    </div>
+                </div>
+                <p id="migrationStatusMsg" class="text-[11px] text-slate-400">※復元を実行すると現在のキャンバス内容が置き換わります。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- テンプレート選択モーダル（標準6種 + 白紙新規作成 + 共有テンプレート + マイテンプレート） -->
+    <div id="templateModal" class="modal-backdrop hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">マップのテンプレートを選択</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">標準テンプレート、白紙からの新規作成、共有テンプレート、またはブラウザに保存したマイテンプレートから選べます。</p>
+                </div>
+                <button id="closeTemplateModalBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">閉じる</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                <button data-tpl="blank" class="tpl-btn rounded-xl border border-emerald-600/70 bg-emerald-950/30 hover:bg-emerald-900/40 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-emerald-100">📄 新しく作る（白紙）</div>
+                    <div class="text-[11px] text-emerald-200/80 leading-snug">何もない1Fのキャンバスから自由に描き始めます。</div>
+                </button>
+                <button data-tpl="house" class="tpl-btn active rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800/90 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-white">🏠 家</div>
+                    <div class="text-[11px] text-slate-400 leading-snug">現代テイスト。リビング・書斎・玄関ホール。</div>
+                </button>
+                <button data-tpl="school" class="tpl-btn rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800/90 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-white">🏫 学校</div>
+                    <div class="text-[11px] text-slate-400 leading-snug">現代テイスト。教室・廊下・階段踊り場。</div>
+                </button>
+                <button data-tpl="lab" class="tpl-btn rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800/90 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-white">🔬 研究所</div>
+                    <div class="text-[11px] text-slate-400 leading-snug">現代テイスト。実験室・制御室・保管庫。</div>
+                </button>
+                <button data-tpl="white_room" class="tpl-btn rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800/90 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-white">⬜ 白い部屋</div>
+                    <div class="text-[11px] text-slate-400 leading-snug">扉のない無機質な閉鎖空間。</div>
+                </button>
+                <button data-tpl="church" class="tpl-btn rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800/90 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-white">⛪ 教会</div>
+                    <div class="text-[11px] text-slate-400 leading-snug">洋館クラシック。礼拝堂・控室・秘密扉。</div>
+                </button>
+                <button data-tpl="aquarium" class="tpl-btn rounded-xl border border-sky-700/70 bg-sky-950/30 hover:bg-sky-900/40 p-3 text-left transition space-y-1">
+                    <div class="text-sm font-bold text-sky-100">🐠 水族館</div>
+                    <div class="text-[11px] text-sky-200/80 leading-snug">大水槽・トンネル水槽・S字展示順路。</div>
+                </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+                <h3 class="text-xs font-bold text-indigo-300">🌐 共有テンプレート</h3>
+                <div id="sharedTemplatesList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+                <h3 class="text-xs font-bold text-amber-300">⭐ マイテンプレート（ブラウザ内保存）</h3>
+                <div id="myTemplatesList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- カスタム確認モーダル（全消去用） -->
+    <div id="confirmModal" class="modal-backdrop hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 class="text-base font-bold text-white">現在の階層を全消去しますか？</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">この階に配置した部屋・壁・曲線・扉・家具・文字がすべて消去されます（「戻す」ボタンで復元できます）。</p>
+            <div class="flex justify-end gap-2">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">キャンセル</button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">消去する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- カスタムエラーモーダル -->
+    <div id="errorModal" class="modal-backdrop hidden">
+        <div class="bg-slate-900 border border-rose-700/70 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 id="errorModalTitle" class="text-base font-bold text-rose-300">エラー</h3>
+            <p id="errorModalMessage" class="text-xs text-slate-200 leading-relaxed"></p>
+            <div class="flex justify-end">
+                <button id="errorModalCloseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * CoC マップメーカー Pro v30 (共有テンプレート対応版)
+         */
+        const MY_TPL_KEY = 'coc_map_maker_my_templates_v1';
+
+        // === 共有テンプレート一覧（ここにJSONを追加すると全員がワンクリックで開けます） ===
+        const SHARED_TEMPLATES = [
+            {
+                id: 'shared_sample_01',
+                name: '共有サンプルマップ',
+                author: '作成者名',
+                desc: '全員がそのまま読み込める共有テンプレート',
+                payload: {
+                    app: 'CoC マップメーカー Pro',
+                    schemaVersion: 30,
+                    template: 'blank',
+                    theme: 'modern',
+                    activeFloorIndex: 0,
+                    floors: [
+                        {
+                            id: 'f_1',
+                            name: '1F',
+                            rooms: [
+                                { id: 'r_1', x: 20, y: 14, w: 12, h: 8 }
+                            ],
+                            walls: [],
+                            curves: [],
+                            doors: [
+                                { id: 'd_1', type: 'door', x: 25, y: 22, orient: 'h', len: 1, flip: -1 }
+                            ],
+                            objects: [
+                                { id: 'o_1', kind: 'text', text: '共有サンプル室', x: 26, y: 18, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 18, color: '#0f172a' }
+                            ],
+                            badgeCounter: 1
+                        }
+                    ]
+                }
+            }
+        ];
+
+        const viewport = document.getElementById('canvasViewport');
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const hScrollTrack = document.getElementById('hScrollTrack');
+        const hScrollSpacer = document.getElementById('hScrollSpacer');
+        const vScrollTrack = document.getElementById('vScrollTrack');
+        const vScrollSpacer = document.getElementById('vScrollSpacer');
+        const pptWrap = document.getElementById('pptTextBoxWrap');
+        const pptInput = document.getElementById('pptTextInput');
+        const pptFontSelect = document.getElementById('pptFontSelect');
+        const pptSizeInput = document.getElementById('pptSizeInput');
+        const pptColorInput = document.getElementById('pptColorInput');
+        const pptDoneBtn = document.getElementById('pptDoneBtn');
+        const migrationModal = document.getElementById('migrationModal');
+        const jsonTransferTextarea = document.getElementById('jsonTransferTextarea');
+        const migrationStatusMsg = document.getElementById('migrationStatusMsg');
+
+        const GRID = 40;
+        const COLS = 64;
+        const ROWS = 48;
+        const WORLD_W = COLS * GRID;
+        const WORLD_H = ROWS * GRID;
+        const PAN_MARGIN = 240;
+
+        const FONT_OPTIONS = {
+            gothic: { label: 'ゴシック体', css: '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif' },
+            mincho: { label: '明朝体', css: '"Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif' },
+            maru:   { label: '丸ゴシック・手書き風', css: '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif' }
+        };
+
+        const COLOR_SWATCHES = [
+            { name: '黒', hex: '#0f172a' },
+            { name: '濃灰', hex: '#475569' },
+            { name: '白', hex: '#f8fafc' },
+            { name: '深紅', hex: '#be123c' },
+            { name: '群青', hex: '#1d4ed8' },
+            { name: '金茶', hex: '#b45309' }
+        ];
+
+        const camera = { zoom: 1.0, minZoom: 0.1, maxZoom: 3.0, offsetX: 0, offsetY: 0 };
+        let isSyncingScroll = false;
+
+        const THEMES = {
+            modern: {
+                name: '現代（JIS）',
+                bg: '#f8fafc', grid: 'rgba(148, 163, 184, 0.35)', floor: '#ffffff', wall: '#0f172a',
+                wallWidth: 5, stroke: '#0f172a', fill: '#e2e8f0', accent: '#475569', text: '#0f172a',
+                badgeBg: '#0f172a', badgeText: '#ffffff',
+                doors: [
+                    { id: 'door', name: '開き戸(JIS)', len: 1 },
+                    { id: 'sliding_door', name: '引き戸', len: 2 }
+                ],
+                furniture: [
+                    { id: 'desk', name: '机', w: 2, h: 1 },
+                    { id: 'chair', name: '椅子', w: 1, h: 1 },
+                    { id: 'bed', name: 'ベッド', w: 2, h: 3 },
+                    { id: 'sofa', name: 'ソファ', w: 3, h: 1 },
+                    { id: 'bookshelf', name: '本棚', w: 2, h: 1 },
+                    { id: 'table', name: 'テーブル', w: 2, h: 2 },
+                    { id: 'toilet', name: 'トイレ', w: 1, h: 1 },
+                    { id: 'sink', name: '流し台', w: 2, h: 1 },
+                    { id: 'stairs', name: '階段', w: 2, h: 3 }
+                ]
+            },
+            japanese: {
+                name: '和風（古地図）',
+                bg: '#efe5c8', grid: 'rgba(105, 80, 50, 0.22)', floor: '#f7f0db', wall: '#2c231b',
+                wallWidth: 6, stroke: '#2c231b', fill: '#dfd1a8', accent: '#6b5335', text: '#211912',
+                badgeBg: '#4a3520', badgeText: '#f7f0db',
+                doors: [
+                    { id: 'fusuma', name: 'ふすま', len: 2 },
+                    { id: 'shoji', name: '障子戸', len: 2 }
+                ],
+                furniture: [
+                    { id: 'tatami', name: '畳(2畳)', w: 2, h: 2 },
+                    { id: 'irori', name: '囲炉裏', w: 2, h: 2 },
+                    { id: 'zataku', name: '座卓', w: 2, h: 1 },
+                    { id: 'tokonoma', name: '床の間', w: 2, h: 1 },
+                    { id: 'lantern', name: '灯籠', w: 1, h: 1 },
+                    { id: 'bookshelf', name: '書棚', w: 2, h: 1 },
+                    { id: 'bed', name: '布団', w: 2, h: 3 },
+                    { id: 'stairs', name: '階段', w: 2, h: 3 },
+                    { id: 'sink', name: '竈/流し', w: 2, h: 1 }
+                ]
+            },
+            mansion: {
+                name: '洋館（クラシック）',
+                bg: '#e5d0ad', grid: 'rgba(92, 58, 33, 0.22)', floor: '#f4e8d1', wall: '#3e2514',
+                wallWidth: 7, stroke: '#3e2514', fill: '#d9be94', accent: '#784725', text: '#2d1a0d',
+                badgeBg: '#5c341a', badgeText: '#f4e8d1',
+                doors: [
+                    { id: 'double_door', name: '両開き扉', len: 2 },
+                    { id: 'door', name: '片開き扉', len: 1 }
+                ],
+                furniture: [
+                    { id: 'fireplace', name: '暖炉', w: 2, h: 1 },
+                    { id: 'desk', name: '書斎机', w: 2, h: 1 },
+                    { id: 'four_poster', name: '四柱ベッド', w: 2, h: 3 },
+                    { id: 'chandelier', name: 'シャンデリア', w: 2, h: 2 },
+                    { id: 'sofa', name: '長椅子', w: 3, h: 1 },
+                    { id: 'bookshelf', name: '大本棚', w: 2, h: 1 },
+                    { id: 'table', name: '晩餐卓', w: 2, h: 2 },
+                    { id: 'chair', name: '肘掛椅子', w: 1, h: 1 },
+                    { id: 'stairs', name: '大階段', w: 2, h: 3 }
+                ]
+            },
+            dungeon: {
+                name: '遺跡（ダンジョン）',
+                bg: '#13161d', grid: 'rgba(148, 163, 184, 0.18)', floor: '#232833', wall: '#94a3b8',
+                wallWidth: 7, stroke: '#e2e8f0', fill: '#333b4a', accent: '#64748b', text: '#f8fafc',
+                badgeBg: '#64748b', badgeText: '#0f172a',
+                doors: [
+                    { id: 'stone_door', name: '石扉', len: 2 },
+                    { id: 'door', name: '鉄格子扉', len: 1 }
+                ],
+                furniture: [
+                    { id: 'altar', name: '祭壇', w: 2, h: 1 },
+                    { id: 'pillar', name: '石柱', w: 1, h: 1 },
+                    { id: 'rubble', name: '崩れた壁', w: 2, h: 1 },
+                    { id: 'chest', name: '宝箱', w: 1, h: 1 },
+                    { id: 'table', name: '石台', w: 2, h: 2 },
+                    { id: 'stairs', name: '地下階段', w: 2, h: 3 },
+                    { id: 'lantern', name: '篝火', w: 1, h: 1 },
+                    { id: 'bookshelf', name: '石碑群', w: 2, h: 1 },
+                    { id: 'chair', name: '玉座', w: 1, h: 1 }
+                ]
+            }
+        };
+
+        const TEMPLATE_NAMES = {
+            blank: '白紙（新規）',
+            house: '家',
+            school: '学校',
+            lab: '研究所',
+            white_room: '白い部屋',
+            church: '教会',
+            aquarium: '水族館'
+        };
+
+        function uid() { return 'id_' + Math.random().toString(36).slice(2, 10); }
+        function getFontCss(fontKey) { return (FONT_OPTIONS[fontKey] || FONT_OPTIONS.gothic).css; }
+        function isTextKind(kind) { return kind === 'text' || kind === 'badge' || kind === 'kp_memo'; }
+        function toHexColor(col) { return (col && /^#[0-9a-fA-F]{6}$/.test(col)) ? col : '#0f172a'; }
+        function createEmptyFloor(name = '1F') {
+            return { id: uid(), name, rooms: [], walls: [], curves: [], doors: [], objects: [], badgeCounter: 1 };
+        }
+
+        let state = {
+            template: 'house',
+            theme: 'modern',
+            tool: 'room',
+            selectedDoor: 'door',
+            selectedFurniture: 'desk',
+            selectedKpType: 'secret_door',
+            textMode: 'label',
+            badgeCounter: 1,
+            viewMode: 'kp',
+            showGrid: true,
+            showOnionSkin: false,
+            textStyle: { fontKey: 'gothic', fontSize: 18, color: '#0f172a' },
+            floors: [createEmptyFloor('1F')],
+            activeFloorIndex: 0,
+            rooms: [],
+            walls: [],
+            curves: [],
+            doors: [],
+            objects: [],
+            selectedItems: []
+        };
+
+        function syncActiveFloorToStore() {
+            const f = state.floors[state.activeFloorIndex];
+            if (!f) return;
+            f.rooms = state.rooms;
+            f.walls = state.walls;
+            f.curves = state.curves;
+            f.doors = state.doors;
+            f.objects = state.objects;
+            f.badgeCounter = state.badgeCounter;
+        }
+        function loadActiveFloorFromStore() {
+            const f = state.floors[state.activeFloorIndex];
+            if (!f) return;
+            state.rooms = f.rooms || [];
+            state.walls = f.walls || [];
+            state.curves = f.curves || [];
+            state.doors = f.doors || [];
+            state.objects = f.objects || [];
+            state.badgeCounter = f.badgeCounter || 1;
+            state.selectedItems = [];
+            document.getElementById('currentFloorBadge').textContent = f.name;
+            renderFloorTabs();
+        }
+        function switchFloor(idx) {
+            if (idx < 0 || idx >= state.floors.length) return;
+            closePptBox(true);
+            syncActiveFloorToStore();
+            state.activeFloorIndex = idx;
+            loadActiveFloorFromStore();
+            updateInspector();
+            updateActionButtons();
+            render();
+        }
+        function renderFloorTabs() {
+            const wrap = document.getElementById('floorTabsContainer');
+            wrap.innerHTML = '';
+            state.floors.forEach((f, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'floor-tab' + (i === state.activeFloorIndex ? ' active' : '');
+                btn.textContent = f.name;
+                btn.onclick = () => switchFloor(i);
+                wrap.appendChild(btn);
+            });
+        }
+
+        let clipboard = null, history = [];
+        const MAX_HISTORY = 30;
+        let isDragging = false, isMarqueeSelecting = false, isPanning = false, isSpacePressed = false;
+        let panStart = { sx: 0, sy: 0, ox: 0, oy: 0 };
+        let dragStart = { gx: 0, gy: 0 }, dragCurrent = { gx: 0, gy: 0 };
+        let marqueeStart = { fx: 0, fy: 0 }, marqueeCurrent = { fx: 0, fy: 0 };
+        let batchDragLast = { fx: 0, fy: 0 };
+        let pendingCurve = null, doorPreview = null, editingTextId = null;
+
+        let toastTimer;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+        }
+        function showErrorModal(title, message) {
+            document.getElementById('errorModalTitle').textContent = title;
+            document.getElementById('errorModalMessage').textContent = message;
+            document.getElementById('errorModal').classList.remove('hidden');
+        }
+
+        function isSelected(category, id) { return state.selectedItems.some(s => s.category === category && s.id === id); }
+        function setSingleSelection(category, id) { state.selectedItems = [{ category, id }]; updateActionButtons(); updateInspector(); }
+        function clearSelection() { state.selectedItems = []; updateActionButtons(); updateInspector(); }
+        function getSelectedEntities() {
+            const result = [];
+            for (const s of state.selectedItems) {
+                const src = s.category === 'room' ? state.rooms : s.category === 'wall' ? state.walls : s.category === 'curve' ? state.curves : s.category === 'door' ? state.doors : state.objects;
+                const item = src.find(x => x.id === s.id);
+                if (item) result.push({ category: s.category, item });
+            }
+            return result;
+        }
+
+        function saveHistory() {
+            history.push(JSON.stringify({
+                rooms: state.rooms, walls: state.walls, curves: state.curves, doors: state.doors, objects: state.objects, badgeCounter: state.badgeCounter
+            }));
+            if (history.length > MAX_HISTORY) history.shift();
+            document.getElementById('undoBtn').disabled = history.length === 0;
+        }
+        function undo() {
+            if (history.length === 0) return;
+            closePptBox(false);
+            pendingCurve = null;
+            const prev = JSON.parse(history.pop());
+            state.rooms = prev.rooms; state.walls = prev.walls; state.curves = prev.curves || []; state.doors = prev.doors; state.objects = prev.objects; state.badgeCounter = prev.badgeCounter;
+            syncActiveFloorToStore();
+            clearSelection();
+            document.getElementById('undoBtn').disabled = history.length === 0;
+            render();
+            showToast('1つ前の操作に戻しました');
+        }
+        function updateActionButtons() {
+            document.getElementById('copyBtn').disabled = state.selectedItems.length === 0;
+            document.getElementById('pasteBtn').disabled = !clipboard || clipboard.items.length === 0;
+        }
+
+        function getAllWallSegments() {
+            const segs = [];
+            state.rooms.forEach(r => {
+                segs.push({ x1: r.x, y1: r.y, x2: r.x + r.w, y2: r.y, orient: 'h' });
+                segs.push({ x1: r.x, y1: r.y + r.h, x2: r.x + r.w, y2: r.y + r.h, orient: 'h' });
+                segs.push({ x1: r.x, y1: r.y, x2: r.x, y2: r.y + r.h, orient: 'v' });
+                segs.push({ x1: r.x + r.w, y1: r.y, x2: r.x + r.w, y2: r.y + r.h, orient: 'v' });
+            });
+            state.walls.forEach(w => {
+                const orient = (w.y1 === w.y2) ? 'h' : (w.x1 === w.x2 ? 'v' : 'd');
+                segs.push({ x1: Math.min(w.x1, w.x2), y1: Math.min(w.y1, w.y2), x2: Math.max(w.x1, w.x2), y2: Math.max(w.y1, w.y2), orient });
+            });
+            return segs;
+        }
+        function findDoorSnap(fx, fy, doorType) {
+            const theme = THEMES[state.theme];
+            const meta = theme.doors.find(d => d.id === doorType) || { len: 1 };
+            const len = meta.len || 1;
+            const segs = getAllWallSegments();
+            let best = null, minDist = 0.65;
+            for (const s of segs) {
+                if (s.orient === 'h') {
+                    const dy = Math.abs(fy - s.y1);
+                    if (dy < minDist && fx >= s.x1 - 0.3 && fx <= s.x2 + 0.3) {
+                        minDist = dy;
+                        const sx = Math.max(s.x1, Math.min(s.x2 - len, Math.round(fx - len / 2)));
+                        best = { type: doorType, x: sx, y: s.y1, orient: 'h', len, flip: fy >= s.y1 ? 1 : -1 };
+                    }
+                } else if (s.orient === 'v') {
+                    const dx = Math.abs(fx - s.x1);
+                    if (dx < minDist && fy >= s.y1 - 0.3 && fy <= s.y2 + 0.3) {
+                        minDist = dx;
+                        const sy = Math.max(s.y1, Math.min(s.y2 - len, Math.round(fy - len / 2)));
+                        best = { type: doorType, x: s.x1, y: sy, orient: 'v', len, flip: fx >= s.x1 ? 1 : -1 };
+                    }
+                }
+            }
+            return best;
+        }
+
+        function evalQuadBezier(p1, cp, p2, t) {
+            const mt = 1 - t;
+            return { x: mt * mt * p1.x + 2 * mt * t * cp.x + t * t * p2.x, y: mt * mt * p1.y + 2 * mt * t * cp.y + t * t * p2.y };
+        }
+        function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+            const dx = x2 - x1, dy = y2 - y1, lenSq = dx * dx + dy * dy;
+            if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+            let t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        }
+        function pointToCurveDist(px, py, c) {
+            let minD = Infinity, prev = { x: c.x1, y: c.y1 };
+            for (let i = 1; i <= 24; i++) {
+                const cur = evalQuadBezier({ x: c.x1, y: c.y1 }, { x: c.cx, y: c.cy }, { x: c.x2, y: c.y2 }, i / 24);
+                minD = Math.min(minD, pointToSegmentDist(px, py, prev.x, prev.y, cur.x, cur.y));
+                prev = cur;
+            }
+            return minD;
+        }
+
+        function hitTest(fx, fy) {
+            for (let i = state.objects.length - 1; i >= 0; i--) {
+                const o = state.objects[i];
+                if (o.isKP && state.viewMode !== 'kp') continue;
+                const sc = (o.fontSize || 18) / 18;
+                if (o.kind === 'badge' && Math.hypot(fx - o.x, fy - o.y) <= Math.max(0.55, 0.55 * sc)) return { category: 'object', item: o };
+                if ((o.kind === 'text' || o.kind === 'kp_memo')) {
+                    const hw = Math.max(1.1, o.text.length * 0.35 * sc), hh = Math.max(0.45, 0.5 * sc);
+                    if (fx >= o.x - hw && fx <= o.x + hw && fy >= o.y - hh && fy <= o.y + hh) return { category: 'object', item: o };
+                }
+            }
+            for (let i = state.doors.length - 1; i >= 0; i--) {
+                const d = state.doors[i];
+                if (d.orient === 'h' ? (fx >= d.x - 0.1 && fx <= d.x + d.len + 0.1 && Math.abs(fy - d.y) <= 0.55) : (fy >= d.y - 0.1 && fy <= d.y + d.len + 0.1 && Math.abs(fx - d.x) <= 0.55)) return { category: 'door', item: d };
+            }
+            for (let i = state.objects.length - 1; i >= 0; i--) {
+                const o = state.objects[i];
+                if (o.isKP && state.viewMode !== 'kp') continue;
+                if (o.kind === 'icon' || o.kind === 'kp_icon') {
+                    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, isRot = (o.rot % 180) !== 0;
+                    const hw = (isRot ? o.h : o.w) / 2, hh = (isRot ? o.w : o.h) / 2;
+                    if (fx >= cx - hw && fx <= cx + hw && fy >= cy - hh && fy <= cy + hh) return { category: 'object', item: o };
+                }
+            }
+            for (let i = state.curves.length - 1; i >= 0; i--) if (pointToCurveDist(fx, fy, state.curves[i]) <= 0.35) return { category: 'curve', item: state.curves[i] };
+            for (let i = state.walls.length - 1; i >= 0; i--) if (pointToSegmentDist(fx, fy, state.walls[i].x1, state.walls[i].y1, state.walls[i].x2, state.walls[i].y2) <= 0.35) return { category: 'wall', item: state.walls[i] };
+            for (let i = state.rooms.length - 1; i >= 0; i--) {
+                const r = state.rooms[i];
+                if (fx >= r.x && fx <= r.x + r.w && fy >= r.y && fy <= r.y + r.h) return { category: 'room', item: r };
+            }
+            return null;
+        }
+
+        function worldToScreen(gx, gy) { return { sx: gx * GRID * camera.zoom + camera.offsetX, sy: gy * GRID * camera.zoom + camera.offsetY }; }
+        function syncPptBoxPosition() {
+            if (!editingTextId) return;
+            const obj = state.objects.find(o => o.id === editingTextId);
+            if (!obj) return;
+            const p = worldToScreen(obj.x, obj.y);
+            pptWrap.style.left = p.sx + 'px'; pptWrap.style.top = p.sy + 'px';
+        }
+        function openPptBox(obj) {
+            editingTextId = obj.id;
+            pptFontSelect.value = obj.fontKey || 'gothic';
+            pptSizeInput.value = obj.fontSize || 18;
+            pptColorInput.value = toHexColor(obj.color || THEMES[state.theme].text);
+            pptInput.value = obj.text;
+            pptInput.style.fontFamily = getFontCss(pptFontSelect.value);
+            pptInput.style.fontSize = pptSizeInput.value + 'px';
+            pptInput.style.color = pptColorInput.value;
+            syncPptBoxPosition();
+            pptWrap.classList.remove('hidden');
+            pptInput.focus(); pptInput.select();
+        }
+        function closePptBox(commit = true) {
+            if (!editingTextId) return;
+            const obj = state.objects.find(o => o.id === editingTextId);
+            if (obj && commit && pptInput.value.trim()) {
+                saveHistory();
+                obj.text = pptInput.value.trim();
+                obj.fontKey = pptFontSelect.value;
+                obj.fontSize = Math.max(12, Math.min(48, Number(pptSizeInput.value) || 18));
+                obj.color = pptColorInput.value;
+                syncActiveFloorToStore();
+            }
+            editingTextId = null;
+            pptWrap.classList.add('hidden');
+            updateInspector(); render();
+        }
+
+        function applyTemplate(tplKey, recordHistory = false) {
+            if (recordHistory) saveHistory();
+            closePptBox(false);
+            pendingCurve = null;
+            state.template = tplKey;
+            document.getElementById('currentTemplateBadge').textContent = `テンプレ: ${TEMPLATE_NAMES[tplKey] || tplKey}`;
+            document.querySelectorAll('.tpl-btn').forEach(b => b.classList.toggle('active', b.dataset.tpl === tplKey));
+
+            const f = createEmptyFloor('1F');
+            const ox = 20, oy = 14;
+            if (tplKey === 'blank') {
+                state.theme = 'modern';
+            } else if (tplKey === 'house') {
+                state.theme = 'modern';
+                f.rooms = [{ id: uid(), x: ox, y: oy, w: 10, h: 7 }, { id: uid(), x: ox + 10, y: oy, w: 8, h: 7 }, { id: uid(), x: ox, y: oy + 7, w: 18, h: 5 }];
+                f.doors = [{ id: uid(), type: 'sliding_door', x: ox + 4, y: oy + 7, orient: 'h', len: 2, flip: 1 }, { id: uid(), type: 'door', x: ox + 10, y: oy + 2, orient: 'v', len: 1, flip: 1 }, { id: uid(), type: 'door', x: ox + 8, y: oy + 12, orient: 'h', len: 1, flip: -1 }];
+                f.objects = [
+                    { id: uid(), kind: 'icon', type: 'sofa', x: ox + 1, y: oy + 1, w: 3, h: 1, rot: 0, isKP: false },
+                    { id: uid(), kind: 'icon', type: 'table', x: ox + 2, y: oy + 3, w: 2, h: 2, rot: 0, isKP: false },
+                    { id: uid(), kind: 'icon', type: 'bookshelf', x: ox + 11, y: oy, w: 2, h: 1, rot: 0, isKP: false },
+                    { id: uid(), kind: 'icon', type: 'desk', x: ox + 14, y: oy + 4, w: 2, h: 1, rot: 0, isKP: false },
+                    { id: uid(), kind: 'text', text: 'リビング', x: ox + 5.5, y: oy + 3, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 20, color: '#0f172a' },
+                    { id: uid(), kind: 'text', text: '書斎', x: ox + 14, y: oy + 2, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 18, color: '#0f172a' },
+                    { id: uid(), kind: 'text', text: '玄関ホール', x: ox + 9, y: oy + 9.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 18, color: '#0f172a' },
+                    { id: uid(), kind: 'badge', text: '①', x: ox + 12.5, y: oy + 1.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 16, color: '#ffffff' },
+                    { id: uid(), kind: 'kp_icon', type: 'secret_door', x: ox + 17, y: oy + 1, w: 1, h: 1, rot: 90, isKP: true },
+                    { id: uid(), kind: 'kp_memo', text: '本棚の奥に隠し通路', x: ox + 20.5, y: oy + 1.5, rot: 0, isKP: true, fontKey: 'gothic', fontSize: 13, color: '#ffffff' }
+                ];
+                f.badgeCounter = 2;
+            } else if (tplKey === 'school') {
+                state.theme = 'modern';
+                f.rooms = [{ id: uid(), x: ox, y: oy, w: 14, h: 9 }, { id: uid(), x: ox, y: oy + 9, w: 26, h: 4 }, { id: uid(), x: ox + 14, y: oy, w: 12, h: 9 }];
+                f.doors = [{ id: uid(), type: 'sliding_door', x: ox + 3, y: oy + 9, orient: 'h', len: 2, flip: -1 }, { id: uid(), type: 'sliding_door', x: ox + 10, y: oy + 9, orient: 'h', len: 2, flip: -1 }, { id: uid(), type: 'door', x: ox + 14, y: oy + 4, orient: 'v', len: 1, flip: 1 }];
+                f.objects = [
+                    { id: uid(), kind: 'icon', type: 'desk', x: ox + 5, y: oy + 1, w: 2, h: 1, rot: 0, isKP: false },
+                    { id: uid(), kind: 'icon', type: 'stairs', x: ox + 22, y: oy + 1, w: 2, h: 3, rot: 0, isKP: false },
+                    { id: uid(), kind: 'text', text: '2-A 教室', x: ox + 7, y: oy + 2.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 22, color: '#0f172a' },
+                    { id: uid(), kind: 'text', text: '廊下', x: ox + 13, y: oy + 11, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 18, color: '#0f172a' },
+                    { id: uid(), kind: 'text', text: '階段踊り場', x: ox + 18, y: oy + 2.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 16, color: '#0f172a' }
+                ];
+            } else if (tplKey === 'lab') {
+                state.theme = 'modern';
+                f.rooms = [{ id: uid(), x: ox, y: oy, w: 15, h: 11 }, { id: uid(), x: ox + 15, y: oy, w: 11, h: 6 }, { id: uid(), x: ox + 15, y: oy + 6, w: 11, h: 5 }];
+                f.doors = [{ id: uid(), type: 'door', x: ox + 15, y: oy + 2, orient: 'v', len: 1, flip: 1 }, { id: uid(), type: 'door', x: ox + 15, y: oy + 8, orient: 'v', len: 1, flip: 1 }, { id: uid(), type: 'sliding_door', x: ox + 6, y: oy + 11, orient: 'h', len: 2, flip: -1 }];
+                f.objects = [
+                    { id: uid(), kind: 'icon', type: 'table', x: ox + 2, y: oy + 2, w: 2, h: 2, rot: 0, isKP: false },
+                    { id: uid(), kind: 'icon', type: 'bookshelf', x: ox + 10, y: oy, w: 2, h: 1, rot: 0, isKP: false },
+                    { id: uid(), kind: 'text', text: '第1実験室', x: ox + 7.5, y: oy + 6.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 22, color: '#1d4ed8' },
+                    { id: uid(), kind: 'text', text: '制御室', x: ox + 20.5, y: oy + 3, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 18, color: '#0f172a' },
+                    { id: uid(), kind: 'text', text: '保管庫', x: ox + 20.5, y: oy + 8.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 18, color: '#0f172a' }
+                ];
+            } else if (tplKey === 'white_room') {
+                state.theme = 'modern';
+                f.rooms = [{ id: uid(), x: ox + 2, y: oy, w: 18, h: 14 }];
+                f.objects = [
+                    { id: uid(), kind: 'icon', type: 'table', x: ox + 10, y: oy + 6, w: 2, h: 2, rot: 0, isKP: false },
+                    { id: uid(), kind: 'text', text: '白い部屋', x: ox + 11, y: oy + 2.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 26, color: '#475569' }
+                ];
+            } else if (tplKey === 'church') {
+                state.theme = 'mansion';
+                f.rooms = [{ id: uid(), x: ox, y: oy, w: 16, h: 15 }, { id: uid(), x: ox + 16, y: oy + 3, w: 7, h: 9 }];
+                f.doors = [{ id: uid(), type: 'double_door', x: ox + 7, y: oy + 15, orient: 'h', len: 2, flip: -1 }, { id: uid(), type: 'door', x: ox + 16, y: oy + 7, orient: 'v', len: 1, flip: 1 }];
+                f.objects = [
+                    { id: uid(), kind: 'icon', type: 'chandelier', x: ox + 7, y: oy + 6, w: 2, h: 2, rot: 0, isKP: false },
+                    { id: uid(), kind: 'text', text: '礼拝堂', x: ox + 8, y: oy + 2.5, rot: 0, isKP: false, fontKey: 'mincho', fontSize: 26, color: '#2d1a0d' },
+                    { id: uid(), kind: 'text', text: '控室', x: ox + 19.5, y: oy + 7.5, rot: 0, isKP: false, fontKey: 'mincho', fontSize: 20, color: '#2d1a0d' }
+                ];
+            } else if (tplKey === 'aquarium') {
+                state.theme = 'modern';
+                const ax = 11, ay = 10;
+                f.rooms = [
+                    { id: uid(), x: ax, y: ay, w: 11, h: 6 }, { id: uid(), x: ax + 11, y: ay, w: 12, h: 6 }, { id: uid(), x: ax + 23, y: ay, w: 11, h: 6 },
+                    { id: uid(), x: ax, y: ay + 6, w: 11, h: 12, fillColor: '#eff6ff', wallColor: '#1d4ed8' },
+                    { id: uid(), x: ax + 11, y: ay + 6, w: 12, h: 7, fillColor: '#dbeafe', wallColor: '#0284c7' },
+                    { id: uid(), x: ax + 15, y: ay + 13, w: 4, h: 5, fillColor: '#e0f2fe', wallColor: '#0369a1' },
+                    { id: uid(), x: ax + 11, y: ay + 13, w: 4, h: 5 }, { id: uid(), x: ax + 19, y: ay + 13, w: 4, h: 5 },
+                    { id: uid(), x: ax + 23, y: ay + 6, w: 11, h: 6, fillColor: '#bae6fd', wallColor: '#0284c7' },
+                    { id: uid(), x: ax + 23, y: ay + 12, w: 11, h: 6 },
+                    { id: uid(), x: ax, y: ay + 18, w: 12, h: 6 }, { id: uid(), x: ax + 12, y: ay + 18, w: 12, h: 6 }, { id: uid(), x: ax + 24, y: ay + 18, w: 10, h: 6 }
+                ];
+                f.curves = [{ id: uid(), x1: ax + 8.5, y1: ay + 17.5, cx: ax + 1.5, cy: ay + 13.5, x2: ax + 8.5, y2: ay + 8.0, color: '#2563eb' }];
+                f.doors = [{ id: uid(), type: 'double_door', x: ax + 17, y: ay + 24, orient: 'h', len: 2, flip: -1 }];
+                f.objects = [
+                    { id: uid(), kind: 'text', text: '大水槽（メインアクアリウム）', x: ax + 17, y: ay + 9.5, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 19, color: '#0369a1' },
+                    { id: uid(), kind: 'text', text: 'ショープール', x: ax + 28.5, y: ay + 9, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 19, color: '#0369a1' },
+                    { id: uid(), kind: 'text', text: 'エントランス・受付', x: ax + 18, y: ay + 22.8, rot: 0, isKP: false, fontKey: 'gothic', fontSize: 17, color: '#0f172a' }
+                ];
+            }
+
+            state.floors = [f];
+            state.activeFloorIndex = 0;
+            loadActiveFloorFromStore();
+            syncThemeButtons();
+            rebuildPalettes();
+            updateActionButtons();
+            updateInspector();
+            render();
+            if (recordHistory) showToast(`「${TEMPLATE_NAMES[tplKey] || tplKey}」を読み込みました`);
+        }
+
+        // === 共有テンプレート一覧の描画 ===
+        function renderSharedTemplatesList() {
+            const container = document.getElementById('sharedTemplatesList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (!SHARED_TEMPLATES.length) {
+                container.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#64748b;padding:8px;">共有テンプレートはまだありません。</div>';
+                return;
+            }
+
+            SHARED_TEMPLATES.forEach((tpl) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl border border-indigo-700/60 bg-slate-950 p-3 flex flex-col gap-1.5';
+                card.innerHTML = `
+                    <div class="text-xs font-bold text-indigo-100">${tpl.name}</div>
+                    <div class="text-[11px] text-slate-400">${tpl.desc || ''}（by ${tpl.author || '共有'}）</div>
+                    <button type="button" class="mt-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-[11px] font-bold text-white w-fit">開く</button>
+                `;
+                card.querySelector('button').addEventListener('click', () => {
+                    document.getElementById('templateModal').classList.add('hidden');
+                    restoreFromMigrationJson(JSON.stringify(tpl.payload));
+                });
+                container.appendChild(card);
+            });
+        }
+
+        // === マイテンプレート (localStorage) ===
+        function loadMyTemplates() {
+            try { return JSON.parse(localStorage.getItem(MY_TPL_KEY) || '[]'); } catch { return []; }
+        }
+        function saveMyTemplates(list) {
+            try { localStorage.setItem(MY_TPL_KEY, JSON.stringify(list)); } catch (e) { showErrorModal('保存エラー', 'ブラウザの保存容量が足りません。'); }
+        }
+        function renderMyTemplatesList() {
+            const container = document.getElementById('myTemplatesList');
+            const list = loadMyTemplates();
+            container.innerHTML = '';
+            if (list.length === 0) {
+                container.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#64748b;padding:8px;">まだマイテンプレートがありません。上部「⭐ テンプレ登録」から現在のマップを保存できます。</div>';
+                return;
+            }
+            list.forEach((tpl) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl border border-amber-700/60 bg-slate-950 p-3 flex flex-col gap-1.5';
+                card.innerHTML = `<div style="font-size:13px;font-weight:700;color:#fef3c7;">${tpl.icon || '⭐'} ${tpl.name}</div><div style="font-size:11px;color:#94a3b8;">${tpl.desc || '自作テンプレート'}</div><div style="display:flex;gap:6px;margin-top:4px;"><button data-load="${tpl.id}" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-[11px] font-bold text-white">開く</button><button data-del="${tpl.id}" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-700 text-[11px] text-rose-300">削除</button></div>`;
+                card.querySelector('[data-load]').onclick = () => {
+                    document.getElementById('templateModal').classList.add('hidden');
+                    restoreFromMigrationJson(JSON.stringify(tpl.payload));
+                };
+                card.querySelector('[data-del]').onclick = () => {
+                    saveMyTemplates(loadMyTemplates().filter(x => x.id !== tpl.id));
+                    renderMyTemplatesList();
+                    showToast('マイテンプレートを削除しました');
+                };
+                container.appendChild(card);
+            });
+        }
+
+        function updateIsoTransform() {
+            const rot = Number(document.getElementById('isoRotRange').value);
+            const tilt = Number(document.getElementById('isoTiltRange').value);
+            const gap = Number(document.getElementById('isoGapRange').value);
+            const op = Number(document.getElementById('isoOpRange').value) / 100;
+            document.getElementById('isoRotVal').textContent = rot + '°';
+            document.getElementById('isoTiltVal').textContent = tilt + '°';
+            document.getElementById('isoGapVal').textContent = gap + 'px';
+            document.getElementById('isoOpVal').textContent = Math.round(op * 100) + '%';
+            const stack = document.getElementById('isoStack');
+            stack.style.transform = `rotateX(${tilt}deg) rotateZ(${rot}deg)`;
+            const layers = stack.querySelectorAll('.iso-layer');
+            const mid = (layers.length - 1) / 2;
+            layers.forEach((el, i) => {
+                el.style.transform = `translateZ(${(i - mid) * gap}px)`;
+                el.style.opacity = String(op);
+            });
+        }
+        function openIsoPreview() {
+            syncActiveFloorToStore();
+            const stack = document.getElementById('isoStack');
+            stack.innerHTML = '';
+            const theme = THEMES[state.theme];
+            state.floors.forEach((f) => {
+                const layer = document.createElement('div');
+                layer.className = 'iso-layer';
+                const c = document.createElement('canvas');
+                c.width = 640; c.height = 480;
+                const cctx = c.getContext('2d');
+                cctx.scale(640 / WORLD_W, 480 / WORLD_H);
+                drawSceneData(cctx, f, theme, false);
+                layer.appendChild(c);
+                const badge = document.createElement('div');
+                badge.className = 'iso-layer-badge';
+                badge.textContent = f.name;
+                layer.appendChild(badge);
+                stack.appendChild(layer);
+            });
+            updateIsoTransform();
+            document.getElementById('isoModal').classList.remove('hidden');
+        }
+        function downloadIsoPng() {
+            syncActiveFloorToStore();
+            const out = document.createElement('canvas');
+            out.width = 1600; out.height = 1000;
+            const octx = out.getContext('2d');
+            octx.fillStyle = '#0f172a';
+            octx.fillRect(0, 0, out.width, out.height);
+            const gap = Math.min(180, Number(document.getElementById('isoGapRange').value) * 1.4);
+            const op = Number(document.getElementById('isoOpRange').value) / 100;
+            const theme = THEMES[state.theme];
+            const n = state.floors.length;
+            const startY = out.height / 2 + ((n - 1) * gap) / 2;
+            state.floors.forEach((f, i) => {
+                const tmp = document.createElement('canvas');
+                tmp.width = 640; tmp.height = 480;
+                const tctx = tmp.getContext('2d');
+                tctx.scale(640 / WORLD_W, 480 / WORLD_H);
+                drawSceneData(tctx, f, theme, false);
+                octx.save();
+                octx.globalAlpha = op;
+                octx.translate(out.width / 2, startY - i * gap);
+                octx.transform(1.0, 0.36, -1.0, 0.36, 0, 0);
+                octx.drawImage(tmp, -320, -240, 640, 480);
+                octx.strokeStyle = '#818cf8'; octx.lineWidth = 4;
+                octx.strokeRect(-320, -240, 640, 480);
+                octx.restore();
+                octx.fillStyle = '#e0e7ff';
+                octx.font = 'bold 28px sans-serif';
+                octx.fillText(f.name, out.width / 2 + 370, startY - i * gap);
+            });
+            const a = document.createElement('a');
+            a.download = `coc_map_iso_v30.png`;
+            a.href = out.toDataURL('image/png');
+            a.click();
+            showToast('立体プレビューPNGを保存しました');
+        }
+
+        function buildMigrationPayload() {
+            syncActiveFloorToStore();
+            return {
+                app: 'CoC マップメーカー Pro',
+                schemaVersion: 30,
+                exportedAt: new Date().toISOString(),
+                template: state.template,
+                theme: state.theme,
+                viewMode: state.viewMode,
+                showGrid: state.showGrid,
+                activeFloorIndex: state.activeFloorIndex,
+                floors: JSON.parse(JSON.stringify(state.floors)),
+                rooms: JSON.parse(JSON.stringify(state.rooms)),
+                walls: JSON.parse(JSON.stringify(state.walls)),
+                curves: JSON.parse(JSON.stringify(state.curves)),
+                doors: JSON.parse(JSON.stringify(state.doors)),
+                objects: JSON.parse(JSON.stringify(state.objects))
+            };
+        }
+        function restoreFromMigrationJson(rawText) {
+            let parsed;
+            try { parsed = JSON.parse(rawText); } catch { showErrorModal('JSON形式エラー', 'JSONの構文が正しくありません。'); return; }
+            if (!parsed || typeof parsed !== 'object') return;
+            saveHistory();
+            if (parsed.theme && THEMES[parsed.theme]) state.theme = parsed.theme;
+            if (parsed.template) state.template = parsed.template;
+            if (Array.isArray(parsed.floors) && parsed.floors.length > 0) {
+                state.floors = parsed.floors;
+                state.activeFloorIndex = Math.min(state.floors.length - 1, Math.max(0, parsed.activeFloorIndex || 0));
+            } else {
+                const f = createEmptyFloor('1F');
+                f.rooms = parsed.rooms || []; f.walls = parsed.walls || []; f.curves = parsed.curves || []; f.doors = parsed.doors || []; f.objects = parsed.objects || [];
+                state.floors = [f]; state.activeFloorIndex = 0;
+            }
+            loadActiveFloorFromStore();
+            syncThemeButtons(); rebuildPalettes(); updateInspector(); updateActionButtons(); render();
+            migrationModal.classList.add('hidden');
+            showToast('JSONデータからマップを復元しました');
+        }
+
+        function roundRect(targetCtx, x, y, w, h, r) {
+            targetCtx.beginPath();
+            targetCtx.moveTo(x + r, y); targetCtx.arcTo(x + w, y, x + w, y + h, r);
+            targetCtx.arcTo(x + w, y + h, x, y + h, r); targetCtx.arcTo(x, y + h, x, y, r);
+            targetCtx.arcTo(x, y, x + w, y, r); targetCtx.closePath();
+        }
+        function drawDoor(targetCtx, d, theme, isPreview, showSelection) {
+            const lenPx = d.len * GRID, flip = d.flip || 1, sel = showSelection && !isPreview && isSelected('door', d.id);
+            targetCtx.save(); targetCtx.translate(d.x * GRID, d.y * GRID);
+            if (d.orient === 'v') targetCtx.rotate(Math.PI / 2);
+            targetCtx.fillStyle = isPreview ? 'rgba(99,102,241,0.35)' : theme.floor;
+            targetCtx.fillRect(0, -theme.wallWidth / 2 - 1, lenPx, theme.wallWidth + 2);
+            targetCtx.strokeStyle = isPreview ? '#4f46e5' : (sel ? '#6366f1' : theme.stroke);
+            targetCtx.fillStyle = isPreview ? 'rgba(99,102,241,0.25)' : theme.fill;
+            targetCtx.lineWidth = 2;
+            const t = state.theme;
+            if (t === 'japanese') {
+                targetCtx.fillRect(0, -4, lenPx / 2 + 2, 4); targetCtx.strokeRect(0, -4, lenPx / 2 + 2, 4);
+                targetCtx.fillRect(lenPx / 2 - 2, 0, lenPx / 2 + 2, 4); targetCtx.strokeRect(lenPx / 2 - 2, 0, lenPx / 2 + 2, 4);
+            } else if (t === 'dungeon' && d.type === 'stone_door') {
+                targetCtx.fillRect(0, -6, lenPx, 12); targetCtx.strokeRect(0, -6, lenPx, 12);
+                targetCtx.beginPath(); targetCtx.moveTo(lenPx / 2, -6); targetCtx.lineTo(lenPx / 2, 6); targetCtx.stroke();
+            } else if (d.type === 'sliding_door' || d.type === 'fusuma' || d.type === 'shoji') {
+                targetCtx.beginPath(); targetCtx.moveTo(0, -3); targetCtx.lineTo(lenPx / 2 + 4, -3); targetCtx.moveTo(lenPx / 2 - 4, 3); targetCtx.lineTo(lenPx, 3); targetCtx.stroke();
+            } else if (d.type === 'double_door' || d.len >= 2) {
+                const half = lenPx / 2;
+                targetCtx.beginPath(); targetCtx.moveTo(0, 0); targetCtx.lineTo(0, flip * half); targetCtx.moveTo(lenPx, 0); targetCtx.lineTo(lenPx, flip * half); targetCtx.stroke();
+                targetCtx.setLineDash([3, 3]);
+                targetCtx.beginPath(); targetCtx.arc(0, 0, half, flip > 0 ? 0 : -Math.PI / 2, flip > 0 ? Math.PI / 2 : 0); targetCtx.stroke();
+                targetCtx.beginPath(); targetCtx.arc(lenPx, 0, half, flip > 0 ? Math.PI / 2 : Math.PI, flip > 0 ? Math.PI : Math.PI * 1.5); targetCtx.stroke();
+            } else {
+                targetCtx.beginPath(); targetCtx.moveTo(0, 0); targetCtx.lineTo(0, flip * lenPx); targetCtx.lineWidth = 2.5; targetCtx.stroke();
+                targetCtx.lineWidth = 1.2; targetCtx.setLineDash([4, 3]);
+                targetCtx.beginPath(); targetCtx.arc(0, 0, lenPx, flip > 0 ? 0 : -Math.PI / 2, flip > 0 ? Math.PI / 2 : 0); targetCtx.stroke();
+            }
+            targetCtx.restore();
+        }
+        function drawFurniture(targetCtx, o, theme) {
+            const w = o.w * GRID, h = o.h * GRID, cx = o.x * GRID + w / 2, cy = o.y * GRID + h / 2, hw = w / 2, hh = h / 2;
+            targetCtx.save(); targetCtx.translate(cx, cy); targetCtx.rotate((o.rot || 0) * Math.PI / 180);
+            targetCtx.strokeStyle = theme.stroke; targetCtx.fillStyle = theme.fill; targetCtx.lineWidth = 2;
+            switch (o.type) {
+                case 'tatami': targetCtx.fillRect(-hw+2,-hh+2,w-4,h-4); targetCtx.strokeRect(-hw+2,-hh+2,w-4,h-4); targetCtx.strokeStyle=theme.accent; targetCtx.lineWidth=4; targetCtx.strokeRect(-hw+2,-hh+2,w-4,h/2-2); targetCtx.strokeRect(-hw+2,0,w-4,h/2-2); break;
+                case 'irori': targetCtx.fillRect(-hw+4,-hh+4,w-8,h-8); targetCtx.strokeRect(-hw+4,-hh+4,w-8,h-8); targetCtx.fillStyle=theme.floor; targetCtx.fillRect(-hw+14,-hh+14,w-28,h-28); targetCtx.fillStyle='#c2410c'; targetCtx.beginPath(); targetCtx.arc(0,0,8,0,Math.PI*2); targetCtx.fill(); break;
+                case 'zataku': case 'desk': case 'table': targetCtx.fillRect(-hw+4,-hh+4,w-8,h-8); targetCtx.strokeRect(-hw+4,-hh+4,w-8,h-8); break;
+                case 'tokonoma': targetCtx.fillRect(-hw+2,-hh+4,w-4,h-8); targetCtx.strokeRect(-hw+2,-hh+4,w-4,h-8); targetCtx.beginPath(); targetCtx.moveTo(-hw+8,-hh+8); targetCtx.lineTo(hw-8,-hh+8); targetCtx.stroke(); break;
+                case 'lantern': targetCtx.beginPath(); targetCtx.arc(0,0,12,0,Math.PI*2); targetCtx.fill(); targetCtx.stroke(); targetCtx.fillStyle='#f59e0b'; targetCtx.beginPath(); targetCtx.arc(0,0,5,0,Math.PI*2); targetCtx.fill(); break;
+                case 'fireplace': targetCtx.fillRect(-hw+4,-hh+6,w-8,h-12); targetCtx.strokeRect(-hw+4,-hh+6,w-8,h-12); targetCtx.fillStyle=theme.floor; targetCtx.fillRect(-hw+14,-hh+12,w-28,h-18); break;
+                case 'chandelier': targetCtx.beginPath(); targetCtx.arc(0,0,hw-10,0,Math.PI*2); targetCtx.stroke(); for(let i=0;i<6;i++){const a=Math.PI*2/6*i; targetCtx.beginPath(); targetCtx.moveTo(0,0); targetCtx.lineTo(Math.cos(a)*(hw-10),Math.sin(a)*(hw-10)); targetCtx.stroke();} break;
+                case 'altar': targetCtx.fillRect(-hw+4,-hh+6,w-8,h-12); targetCtx.strokeRect(-hw+4,-hh+6,w-8,h-12); targetCtx.beginPath(); targetCtx.moveTo(-10,0); targetCtx.lineTo(10,0); targetCtx.moveTo(0,-8); targetCtx.lineTo(0,8); targetCtx.stroke(); break;
+                case 'pillar': targetCtx.beginPath(); targetCtx.arc(0,0,14,0,Math.PI*2); targetCtx.fill(); targetCtx.stroke(); break;
+                case 'rubble': targetCtx.beginPath(); targetCtx.arc(-14,4,9,0,Math.PI*2); targetCtx.arc(4,-5,11,0,Math.PI*2); targetCtx.arc(16,6,8,0,Math.PI*2); targetCtx.fill(); targetCtx.stroke(); break;
+                case 'chest': targetCtx.fillRect(-13,-10,26,20); targetCtx.strokeRect(-13,-10,26,20); targetCtx.fillStyle=theme.stroke; targetCtx.fillRect(-3,-3,6,6); break;
+                case 'chair': targetCtx.fillRect(-11,-11,22,22); targetCtx.strokeRect(-11,-11,22,22); targetCtx.fillStyle=theme.stroke; targetCtx.fillRect(-11,-11,22,5); break;
+                case 'bed': case 'four_poster': targetCtx.fillRect(-hw+5,-hh+5,w-10,h-10); targetCtx.strokeRect(-hw+5,-hh+5,w-10,h-10); targetCtx.fillStyle=theme.floor; targetCtx.fillRect(-hw+12,-hh+12,w-24,18); targetCtx.strokeRect(-hw+12,-hh+12,w-24,18); break;
+                case 'sofa': targetCtx.fillRect(-hw+4,-hh+5,w-8,h-10); targetCtx.strokeRect(-hw+4,-hh+5,w-8,h-10); targetCtx.fillStyle=theme.stroke; targetCtx.fillRect(-hw+4,-hh+5,w-8,7); break;
+                case 'bookshelf': targetCtx.fillRect(-hw+4,-hh+8,w-8,h-16); targetCtx.strokeRect(-hw+4,-hh+8,w-8,h-16); targetCtx.beginPath(); targetCtx.moveTo(-hw+4,-hh+8); targetCtx.lineTo(hw-4,hh-8); targetCtx.moveTo(hw-4,-hh+8); targetCtx.lineTo(-hw+4,hh-8); targetCtx.stroke(); break;
+                case 'toilet': targetCtx.beginPath(); targetCtx.ellipse(0,4,10,13,0,0,Math.PI*2); targetCtx.fill(); targetCtx.stroke(); targetCtx.fillRect(-10,-14,20,8); targetCtx.strokeRect(-10,-14,20,8); break;
+                case 'sink': targetCtx.fillRect(-hw+4,-hh+6,w-8,h-12); targetCtx.strokeRect(-hw+4,-hh+6,w-8,h-12); targetCtx.fillStyle=theme.floor; targetCtx.strokeRect(-hw+12,-hh+11,w/2-12,h-22); break;
+                case 'stairs': targetCtx.fillRect(-hw+4,-hh+4,w-8,h-8); targetCtx.strokeRect(-hw+4,-hh+4,w-8,h-8); for(let i=1;i<6;i++){const sy=-hh+4+((h-8)/6)*i; targetCtx.beginPath(); targetCtx.moveTo(-hw+4,sy); targetCtx.lineTo(hw-4,sy); targetCtx.stroke();} targetCtx.beginPath(); targetCtx.moveTo(0,hh-10); targetCtx.lineTo(0,-hh+12); targetCtx.lineTo(-6,-hh+20); targetCtx.moveTo(0,-hh+12); targetCtx.lineTo(6,-hh+20); targetCtx.stroke(); break;
+            }
+            targetCtx.restore();
+        }
+        function drawKpIcon(targetCtx, o) {
+            const cx = o.x * GRID + GRID / 2, cy = o.y * GRID + GRID / 2;
+            targetCtx.save(); targetCtx.translate(cx, cy); targetCtx.rotate((o.rot || 0) * Math.PI / 180);
+            targetCtx.strokeStyle = '#e11d48'; targetCtx.fillStyle = 'rgba(225,29,72,0.2)'; targetCtx.lineWidth = 2.5; targetCtx.setLineDash([4, 3]);
+            if (o.type === 'secret_door') {
+                targetCtx.fillRect(-18, -6, 36, 12); targetCtx.strokeRect(-18, -6, 36, 12);
+                targetCtx.setLineDash([]); targetCtx.font = 'bold 12px sans-serif'; targetCtx.fillStyle = '#e11d48'; targetCtx.textAlign = 'center'; targetCtx.textBaseline = 'middle'; targetCtx.fillText('S', 0, 1);
+            } else {
+                targetCtx.beginPath(); targetCtx.moveTo(0, -16); targetCtx.lineTo(16, 13); targetCtx.lineTo(-16, 13); targetCtx.closePath(); targetCtx.fill(); targetCtx.stroke();
+                targetCtx.setLineDash([]); targetCtx.font = 'bold 14px sans-serif'; targetCtx.fillStyle = '#e11d48'; targetCtx.textAlign = 'center'; targetCtx.textBaseline = 'middle'; targetCtx.fillText('!', 0, 4);
+            }
+            targetCtx.restore();
+        }
+
+        function drawSceneData(targetCtx, data, theme, showSelection) {
+            targetCtx.fillStyle = theme.bg;
+            targetCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+            (data.rooms || []).forEach(r => { targetCtx.fillStyle = r.fillColor || theme.floor; targetCtx.fillRect(r.x * GRID, r.y * GRID, r.w * GRID, r.h * GRID); });
+            if (state.showGrid && showSelection !== 'onion') {
+                targetCtx.strokeStyle = theme.grid; targetCtx.lineWidth = 1; targetCtx.beginPath();
+                for (let x = 0; x <= WORLD_W; x += GRID) { targetCtx.moveTo(x + 0.5, 0); targetCtx.lineTo(x + 0.5, WORLD_H); }
+                for (let y = 0; y <= WORLD_H; y += GRID) { targetCtx.moveTo(0, y + 0.5); targetCtx.lineTo(WORLD_W, y + 0.5); }
+                targetCtx.stroke();
+            }
+            (data.rooms || []).forEach(r => {
+                targetCtx.strokeStyle = r.wallColor || theme.wall; targetCtx.lineWidth = theme.wallWidth; targetCtx.strokeRect(r.x * GRID, r.y * GRID, r.w * GRID, r.h * GRID);
+                if (showSelection === true && isSelected('room', r.id)) { targetCtx.save(); targetCtx.strokeStyle = '#6366f1'; targetCtx.lineWidth = 2.5; targetCtx.setLineDash([6, 4]); targetCtx.strokeRect(r.x * GRID - 4, r.y * GRID - 4, r.w * GRID + 8, r.h * GRID + 8); targetCtx.restore(); }
+            });
+            (data.walls || []).forEach(w => {
+                targetCtx.save(); targetCtx.strokeStyle = (showSelection === true && isSelected('wall', w.id)) ? '#6366f1' : theme.wall; targetCtx.lineWidth = theme.wallWidth; targetCtx.lineCap = 'round';
+                targetCtx.beginPath(); targetCtx.moveTo(w.x1 * GRID, w.y1 * GRID); targetCtx.lineTo(w.x2 * GRID, w.y2 * GRID); targetCtx.stroke(); targetCtx.restore();
+            });
+            (data.curves || []).forEach(c => {
+                targetCtx.save(); targetCtx.strokeStyle = (showSelection === true && isSelected('curve', c.id)) ? '#6366f1' : (c.color || theme.wall); targetCtx.lineWidth = Math.max(3, theme.wallWidth * 0.85); targetCtx.lineCap = 'round';
+                targetCtx.beginPath(); targetCtx.moveTo(c.x1 * GRID, c.y1 * GRID); targetCtx.quadraticCurveTo(c.cx * GRID, c.cy * GRID, c.x2 * GRID, c.y2 * GRID); targetCtx.stroke(); targetCtx.restore();
+            });
+            (data.doors || []).forEach(d => drawDoor(targetCtx, d, theme, false, showSelection === true));
+            (data.objects || []).forEach(o => {
+                if (o.isKP && state.viewMode !== 'kp') return;
+                if (o.kind === 'icon') drawFurniture(targetCtx, o, theme);
+                else if (o.kind === 'kp_icon') drawKpIcon(targetCtx, o);
+                else if (o.kind === 'text') {
+                    targetCtx.save(); targetCtx.translate(o.x * GRID, o.y * GRID); targetCtx.rotate((o.rot || 0) * Math.PI / 180);
+                    targetCtx.font = `700 ${o.fontSize || 18}px ${getFontCss(o.fontKey)}`; targetCtx.textAlign = 'center'; targetCtx.textBaseline = 'middle'; targetCtx.fillStyle = o.color || theme.text; targetCtx.fillText(o.text, 0, 0); targetCtx.restore();
+                } else if (o.kind === 'badge') {
+                    const fs = o.fontSize || 16, rad = Math.max(14, Math.round(fs * 0.92));
+                    targetCtx.save(); targetCtx.translate(o.x * GRID, o.y * GRID); targetCtx.fillStyle = theme.badgeBg; targetCtx.beginPath(); targetCtx.arc(0, 0, rad, 0, Math.PI * 2); targetCtx.fill();
+                    targetCtx.font = `700 ${fs}px ${getFontCss(o.fontKey)}`; targetCtx.textAlign = 'center'; targetCtx.textBaseline = 'middle'; targetCtx.fillStyle = o.color || '#ffffff';
+                    targetCtx.fillText(o.text.replace(/[①-⑳]/g, m => '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.indexOf(m) + 1), 0, 1); targetCtx.restore();
+                } else if (o.kind === 'kp_memo') {
+                    const fs = o.fontSize || 12; targetCtx.save(); targetCtx.translate(o.x * GRID, o.y * GRID); targetCtx.font = `700 ${fs}px ${getFontCss(o.fontKey)}`;
+                    const tw = targetCtx.measureText(o.text).width, padX = 8, boxH = Math.max(22, fs + 10);
+                    targetCtx.fillStyle = 'rgba(225,29,72,0.92)'; targetCtx.strokeStyle = '#ffe4e6'; targetCtx.lineWidth = 1.5; roundRect(targetCtx, -tw / 2 - padX, -boxH / 2, tw + padX * 2, boxH, 6); targetCtx.fill(); targetCtx.stroke();
+                    targetCtx.fillStyle = o.color || '#ffffff'; targetCtx.textAlign = 'center'; targetCtx.textBaseline = 'middle'; targetCtx.fillText(o.text, 0, 0); targetCtx.restore();
+                }
+            });
+        }
+
+        function render() {
+            const viewW = canvas.clientWidth, viewH = canvas.clientHeight;
+            ctx.clearRect(0, 0, viewW, viewH);
+            ctx.save(); ctx.translate(camera.offsetX, camera.offsetY); ctx.scale(camera.zoom, camera.zoom);
+            const theme = THEMES[state.theme];
+            ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            if (state.showOnionSkin && state.activeFloorIndex > 0) {
+                const lower = state.floors[state.activeFloorIndex - 1];
+                if (lower) {
+                    ctx.save(); ctx.globalAlpha = 0.22;
+                    drawSceneData(ctx, lower, theme, 'onion');
+                    ctx.restore();
+                }
+            }
+
+            drawSceneData(ctx, state, theme, true);
+
+            if (isDragging && state.tool === 'room') {
+                const x = Math.min(dragStart.gx, dragCurrent.gx), y = Math.min(dragStart.gy, dragCurrent.gy);
+                const w = Math.abs(dragCurrent.gx - dragStart.gx) + 1, h = Math.abs(dragCurrent.gy - dragStart.gy) + 1;
+                ctx.save(); ctx.fillStyle = 'rgba(99,102,241,0.18)'; ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.fillRect(x * GRID, y * GRID, w * GRID, h * GRID); ctx.strokeRect(x * GRID, y * GRID, w * GRID, h * GRID); ctx.restore();
+            } else if (isDragging && state.tool === 'wall') {
+                ctx.save(); ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 5; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(dragStart.gx * GRID, dragStart.gy * GRID); ctx.lineTo(dragCurrent.gx * GRID, dragCurrent.gy * GRID); ctx.stroke(); ctx.restore();
+            }
+            if (doorPreview) drawDoor(ctx, doorPreview, theme, true, true);
+            if (isMarqueeSelecting) {
+                const x = Math.min(marqueeStart.fx, marqueeCurrent.fx) * GRID, y = Math.min(marqueeStart.fy, marqueeCurrent.fy) * GRID;
+                const w = Math.abs(marqueeCurrent.fx - marqueeStart.fx) * GRID, h = Math.abs(marqueeCurrent.fy - marqueeStart.fy) * GRID;
+                ctx.save(); ctx.fillStyle = 'rgba(99,102,241,0.14)'; ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 2 / camera.zoom; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function rebuildPalettes() {
+            const theme = THEMES[state.theme];
+            document.getElementById('paletteThemeLabel').textContent = theme.name;
+            const doorPal = document.getElementById('doorPalette');
+            doorPal.innerHTML = '';
+            if (!theme.doors.some(d => d.id === state.selectedDoor)) state.selectedDoor = theme.doors[0].id;
+            theme.doors.forEach(d => {
+                const btn = document.createElement('button');
+                btn.className = `icon-btn rounded-lg border border-indigo-700/70 bg-slate-900 hover:bg-indigo-950/60 px-2 py-1.5 text-[11px] font-medium text-indigo-100 transition ${d.id === state.selectedDoor && state.tool === 'door' ? 'active' : ''}`;
+                btn.textContent = d.name;
+                btn.onclick = () => { state.selectedDoor = d.id; selectTool('door'); rebuildPalettes(); };
+                doorPal.appendChild(btn);
+            });
+            const furnPal = document.getElementById('furniturePalette');
+            furnPal.innerHTML = '';
+            if (!theme.furniture.some(f => f.id === state.selectedFurniture)) state.selectedFurniture = theme.furniture[0].id;
+            theme.furniture.forEach(f => {
+                const btn = document.createElement('button');
+                btn.className = `icon-btn rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 px-1 py-2 text-[10px] font-medium text-slate-200 transition text-center ${f.id === state.selectedFurniture && state.tool === 'icon' ? 'active' : ''}`;
+                btn.textContent = f.name;
+                btn.onclick = () => { state.selectedFurniture = f.id; selectTool('icon'); rebuildPalettes(); };
+                furnPal.appendChild(btn);
+            });
+        }
+        function syncThemeButtons() { document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === state.theme)); }
+        function selectTool(tool) {
+            state.tool = tool; doorPreview = null;
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+            rebuildPalettes(); render();
+        }
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            document.getElementById('modePlBtn').className = mode === 'pl' ? 'px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow' : 'px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+            document.getElementById('modeKpBtn').className = mode === 'kp' ? 'px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-rose-600 text-white shadow' : 'px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+            render();
+        }
+        function updateInspector() {
+            const empty = document.getElementById('inspectorEmpty'), content = document.getElementById('inspectorContent');
+            const entities = getSelectedEntities();
+            if (entities.length === 0) { empty.classList.remove('hidden'); content.classList.add('hidden'); return; }
+            empty.classList.add('hidden'); content.classList.remove('hidden');
+            document.getElementById('inspectorTitle').textContent = entities.length > 1 ? `${entities.length}件を選択中` : (entities[0].category === 'door' ? '扉・開口部' : entities[0].category === 'room' ? '部屋' : '要素');
+            document.getElementById('inspectorDoorGroup').classList.toggle('hidden', !entities.some(e => e.category === 'door'));
+        }
+
+        function getPanBounds() {
+            const viewW = viewport.clientWidth || 1, viewH = viewport.clientHeight || 1;
+            return { minX: Math.min(0, viewW - WORLD_W * camera.zoom - PAN_MARGIN), maxX: PAN_MARGIN, minY: Math.min(0, viewH - WORLD_H * camera.zoom - PAN_MARGIN), maxY: PAN_MARGIN, viewW, viewH };
+        }
+        function syncScrollbarsFromCamera() {
+            isSyncingScroll = true;
+            const { minX, maxX, minY, maxY, viewW, viewH } = getPanBounds();
+            hScrollSpacer.style.width = Math.max(viewW + 1, Math.round(viewW + Math.max(1, maxX - minX))) + 'px';
+            vScrollSpacer.style.height = Math.max(viewH + 1, Math.round(viewH + Math.max(1, maxY - minY))) + 'px';
+            setTimeout(() => { isSyncingScroll = false; }, 0);
+        }
+        function resizeCanvas() {
+            const rect = viewport.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.max(1, Math.round(rect.width * dpr)); canvas.height = Math.max(1, Math.round(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            syncScrollbarsFromCamera(); render();
+        }
+        function resetCameraView() {
+            const rect = viewport.getBoundingClientRect();
+            camera.zoom = 1.0; camera.offsetX = (rect.width - WORLD_W) / 2; camera.offsetY = (rect.height - WORLD_H) / 2;
+            document.getElementById('zoomLabel').textContent = '100%';
+            document.getElementById('exportBtnText').textContent = 'PNG保存 (100%)';
+            syncScrollbarsFromCamera(); render();
+        }
+        function fitCameraToWorld() {
+            const rect = viewport.getBoundingClientRect();
+            camera.zoom = Math.max(0.1, Math.min(3.0, Math.floor(Math.min((rect.width - 40) / WORLD_W, (rect.height - 40) / WORLD_H) * 100) / 100));
+            camera.offsetX = (rect.width - WORLD_W * camera.zoom) / 2; camera.offsetY = (rect.height - WORLD_H * camera.zoom) / 2;
+            const pct = Math.round(camera.zoom * 100) + '%';
+            document.getElementById('zoomLabel').textContent = pct; document.getElementById('exportBtnText').textContent = `PNG保存 (${pct})`;
+            syncScrollbarsFromCamera(); render();
+        }
+        function setZoomAt(nz, sx, sy) {
+            const c = Math.max(0.1, Math.min(3.0, Math.round(nz * 100) / 100));
+            const wx = (sx - camera.offsetX) / camera.zoom, wy = (sy - camera.offsetY) / camera.zoom;
+            camera.zoom = c; camera.offsetX = sx - wx * c; camera.offsetY = sy - wy * c;
+            const pct = Math.round(c * 100) + '%';
+            document.getElementById('zoomLabel').textContent = pct; document.getElementById('exportBtnText').textContent = `PNG保存 (${pct})`;
+            syncScrollbarsFromCamera(); render();
+        }
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const cx = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
+            const cy = (e.touches && e.touches.length) ? e.touches[0].clientY : e.clientY;
+            const sx = cx - rect.left, sy = cy - rect.top;
+            const wx = (sx - camera.offsetX) / camera.zoom, wy = (sy - camera.offsetY) / camera.zoom;
+            return { sx, sy, fx: wx / GRID, fy: wy / GRID, gx: Math.floor(wx / GRID), gy: Math.floor(wy / GRID), rgx: Math.round(wx / GRID), rgy: Math.round(wy / GRID) };
+        }
+
+        function onPointerDown(e) {
+            if (e.button === 1 || isSpacePressed || state.tool === 'pan') {
+                e.preventDefault(); isPanning = true; const p = getPointerPos(e);
+                panStart = { sx: p.sx, sy: p.sy, ox: camera.offsetX, oy: camera.offsetY }; return;
+            }
+            const p = getPointerPos(e);
+            const hit = hitTest(p.fx, p.fy);
+            if (state.tool !== 'erase' && hit && hit.category === 'object' && isTextKind(hit.item.kind)) {
+                setSingleSelection('object', hit.item.id); render(); openPptBox(hit.item); return;
+            }
+            if (state.tool === 'room') { isDragging = true; dragStart = { gx: p.gx, gy: p.gy }; dragCurrent = { gx: p.gx, gy: p.gy }; render(); }
+            else if (state.tool === 'wall') { isDragging = true; dragStart = { gx: p.rgx, gy: p.rgy }; dragCurrent = { gx: p.rgx, gy: p.rgy }; render(); }
+            else if (state.tool === 'door') {
+                const snap = findDoorSnap(p.fx, p.fy, state.selectedDoor);
+                if (snap) { saveHistory(); const d = { id: uid(), ...snap }; state.doors.push(d); syncActiveFloorToStore(); setSingleSelection('door', d.id); render(); showToast('壁に扉を配置しました'); }
+                else showToast('壁の線の近くをクリックすると自動で吸着します');
+            } else if (state.tool === 'icon') {
+                const meta = THEMES[state.theme].furniture.find(f => f.id === state.selectedFurniture);
+                if (!meta) return;
+                saveHistory(); const o = { id: uid(), kind: 'icon', type: meta.id, x: p.gx, y: p.gy, w: meta.w, h: meta.h, rot: 0, isKP: false };
+                state.objects.push(o); syncActiveFloorToStore(); setSingleSelection('object', o.id); render();
+            } else if (state.tool === 'text') {
+                saveHistory();
+                const val = document.getElementById('textInput').value.trim() || '部屋名';
+                const o = state.textMode === 'badge'
+                    ? { id: uid(), kind: 'badge', text: ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'][state.badgeCounter - 1] || `(${state.badgeCounter})`, x: p.gx + 0.5, y: p.gy + 0.5, rot: 0, isKP: false, fontKey: state.textStyle.fontKey, fontSize: state.textStyle.fontSize, color: '#ffffff' }
+                    : { id: uid(), kind: 'text', text: val, x: p.fx, y: p.fy, rot: 0, isKP: false, fontKey: state.textStyle.fontKey, fontSize: state.textStyle.fontSize, color: state.textStyle.color };
+                if (state.textMode === 'badge') state.badgeCounter++;
+                state.objects.push(o); syncActiveFloorToStore(); setSingleSelection('object', o.id); render();
+            } else if (state.tool === 'kp') {
+                if (state.viewMode !== 'kp') setViewMode('kp');
+                saveHistory();
+                const o = state.selectedKpType === 'kp_memo'
+                    ? { id: uid(), kind: 'kp_memo', text: document.getElementById('kpNoteInput').value.trim() || 'KPメモ', x: p.fx, y: p.fy, rot: 0, isKP: true, fontKey: state.textStyle.fontKey, fontSize: 13, color: '#ffffff' }
+                    : { id: uid(), kind: 'kp_icon', type: state.selectedKpType, x: p.gx, y: p.gy, w: 1, h: 1, rot: 0, isKP: true };
+                state.objects.push(o); syncActiveFloorToStore(); setSingleSelection('object', o.id); render();
+            } else if (state.tool === 'erase' && hit) {
+                saveHistory();
+                if (hit.category === 'object') state.objects = state.objects.filter(x => x.id !== hit.item.id);
+                else if (hit.category === 'door') state.doors = state.doors.filter(x => x.id !== hit.item.id);
+                else if (hit.category === 'wall') state.walls = state.walls.filter(x => x.id !== hit.item.id);
+                else if (hit.category === 'room') state.rooms = state.rooms.filter(x => x.id !== hit.item.id);
+                syncActiveFloorToStore(); clearSelection(); render();
+            } else if (state.tool === 'select') {
+                if (hit) {
+                    if (!isSelected(hit.category, hit.item.id)) setSingleSelection(hit.category, hit.item.id);
+                    if (hit.category === 'door') { saveHistory(); hit.item.flip = (hit.item.flip || 1) * -1; showToast('扉の向きを反転しました'); }
+                    else { isDragging = true; batchDragLast = { fx: p.fx, fy: p.fy }; saveHistory(); }
+                    render();
+                } else { clearSelection(); isMarqueeSelecting = true; marqueeStart = { fx: p.fx, fy: p.fy }; marqueeCurrent = { fx: p.fx, fy: p.fy }; render(); }
+            }
+        }
+        function onPointerMove(e) {
+            const p = getPointerPos(e);
+            if (isPanning) { camera.offsetX = panStart.ox + (p.sx - panStart.sx); camera.offsetY = panStart.oy + (p.sy - panStart.sy); syncScrollbarsFromCamera(); render(); return; }
+            if (state.tool === 'door' && !isDragging) { doorPreview = findDoorSnap(p.fx, p.fy, state.selectedDoor); render(); return; }
+            if (isMarqueeSelecting) { marqueeCurrent = { fx: p.fx, fy: p.fy }; render(); return; }
+            if (!isDragging) return;
+            if (state.tool === 'room') { dragCurrent = { gx: p.gx, gy: p.gy }; render(); }
+            else if (state.tool === 'wall') { dragCurrent = { gx: p.rgx, gy: p.rgy }; render(); }
+            else if (state.tool === 'select' && state.selectedItems.length > 0) {
+                const dx = p.fx - batchDragLast.fx, dy = p.fy - batchDragLast.fy;
+                getSelectedEntities().forEach(({ category, item }) => {
+                    if (category === 'wall') { item.x1 += dx; item.y1 += dy; item.x2 += dx; item.y2 += dy; }
+                    else { item.x += dx; item.y += dy; }
+                });
+                batchDragLast = { fx: p.fx, fy: p.fy }; render();
+            }
+        }
+        function onPointerUp() {
+            if (isPanning) { isPanning = false; return; }
+            if (isMarqueeSelecting) { isMarqueeSelecting = false; render(); return; }
+            if (!isDragging) return;
+            isDragging = false;
+            if (state.tool === 'room') {
+                const x = Math.min(dragStart.gx, dragCurrent.gx), y = Math.min(dragStart.gy, dragCurrent.gy);
+                const w = Math.abs(dragCurrent.gx - dragStart.gx) + 1, h = Math.abs(dragCurrent.gy - dragStart.gy) + 1;
+                if (w >= 1 && h >= 1) { saveHistory(); const r = { id: uid(), x, y, w, h }; state.rooms.push(r); syncActiveFloorToStore(); setSingleSelection('room', r.id); }
+            } else if (state.tool === 'wall' && (dragStart.gx !== dragCurrent.gx || dragStart.gy !== dragCurrent.gy)) {
+                saveHistory(); const w = { id: uid(), x1: dragStart.gx, y1: dragStart.gy, x2: dragCurrent.gx, y2: dragCurrent.gy }; state.walls.push(w); syncActiveFloorToStore(); setSingleSelection('wall', w.id);
+            }
+            render();
+        }
+
+        function exportPNGAtCurrentZoom() {
+            const scale = camera.zoom, off = document.createElement('canvas');
+            off.width = Math.max(1, Math.round(WORLD_W * scale)); off.height = Math.max(1, Math.round(WORLD_H * scale));
+            const octx = off.getContext('2d'); octx.scale(scale, scale);
+            drawSceneData(octx, state, THEMES[state.theme], false);
+            const a = document.createElement('a'); a.download = `coc_map_${state.template}_${state.theme}_v30.png`; a.href = off.toDataURL('image/png'); a.click();
+            showToast('PNG画像を保存しました');
+        }
+
+        function bindEvents() {
+            document.querySelectorAll('.theme-btn').forEach(btn => btn.addEventListener('click', () => {
+                saveHistory(); state.theme = btn.dataset.theme; state.textStyle.color = THEMES[state.theme].text;
+                syncThemeButtons(); rebuildPalettes(); render();
+            }));
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', () => selectTool(btn.dataset.tool)));
+            document.querySelectorAll('.kp-btn').forEach(btn => btn.addEventListener('click', () => { state.selectedKpType = btn.dataset.kp; selectTool('kp'); }));
+            document.getElementById('modePlBtn').addEventListener('click', () => setViewMode('pl'));
+            document.getElementById('modeKpBtn').addEventListener('click', () => setViewMode('kp'));
+            document.getElementById('toggleGridBtn').addEventListener('click', () => { state.showGrid = !state.showGrid; document.getElementById('gridStatusText').textContent = `グリッド: ${state.showGrid ? 'ON' : 'OFF'}`; render(); });
+            document.getElementById('undoBtn').addEventListener('click', undo);
+            document.getElementById('newMapBtn').addEventListener('click', () => { applyTemplate('blank', true); resetCameraView(); });
+            document.getElementById('exportBtn').addEventListener('click', exportPNGAtCurrentZoom);
+            document.getElementById('exportPptxBtn').addEventListener('click', () => showErrorModal('PPTX出力', 'オンライン環境（PptxGenJS読み込み時）に利用できます。オフライン時はPNG保存または立体プレビューPNG保存をご利用ください。'));
+
+            // 階層操作
+            document.getElementById('addFloorBtn').addEventListener('click', () => {
+                syncActiveFloorToStore();
+                const name = `${state.floors.length + 1}F`;
+                state.floors.push(createEmptyFloor(name));
+                switchFloor(state.floors.length - 1);
+                showToast(`「${name}」を追加しました`);
+            });
+            document.getElementById('dupFloorBtn').addEventListener('click', () => {
+                syncActiveFloorToStore();
+                const cur = state.floors[state.activeFloorIndex];
+                const clone = JSON.parse(JSON.stringify(cur));
+                clone.id = uid(); clone.name = `${state.floors.length + 1}F`;
+                state.floors.push(clone);
+                switchFloor(state.floors.length - 1);
+                showToast('現在の階を複製しました');
+            });
+            document.getElementById('renameFloorBtn').addEventListener('click', () => {
+                const cur = state.floors[state.activeFloorIndex];
+                const next = prompt('階層名を入力してください（例: B1F, 1F, 2F, RF）', cur.name);
+                if (next && next.trim()) { cur.name = next.trim(); document.getElementById('currentFloorBadge').textContent = cur.name; renderFloorTabs(); }
+            });
+            document.getElementById('delFloorBtn').addEventListener('click', () => {
+                if (state.floors.length <= 1) { showToast('最後の1階層は削除できません'); return; }
+                state.floors.splice(state.activeFloorIndex, 1);
+                state.activeFloorIndex = Math.max(0, state.activeFloorIndex - 1);
+                loadActiveFloorFromStore(); render(); showToast('階層を削除しました');
+            });
+            document.getElementById('onionSkinToggle').addEventListener('change', (e) => { state.showOnionSkin = e.target.checked; render(); });
+
+            // 立体プレビュー
+            document.getElementById('openIsoBtn').addEventListener('click', openIsoPreview);
+            document.getElementById('closeIsoBtn').addEventListener('click', () => document.getElementById('isoModal').classList.add('hidden'));
+            ['isoRotRange', 'isoTiltRange', 'isoGapRange', 'isoOpRange'].forEach(id => document.getElementById(id).addEventListener('input', updateIsoTransform));
+            document.getElementById('downloadIsoPngBtn').addEventListener('click', downloadIsoPng);
+
+            // マイテンプレート
+            document.getElementById('openSaveMyTplBtn').addEventListener('click', () => document.getElementById('saveMyTplModal').classList.remove('hidden'));
+            document.getElementById('closeSaveMyTplBtn').addEventListener('click', () => document.getElementById('saveMyTplModal').classList.add('hidden'));
+            document.getElementById('confirmSaveMyTplBtn').addEventListener('click', () => {
+                const name = document.getElementById('myTplNameInput').value.trim();
+                if (!name) { showToast('テンプレート名を入力してください'); return; }
+                const list = loadMyTemplates();
+                list.unshift({ id: uid(), name, icon: document.getElementById('myTplIconInput').value.trim() || '⭐', desc: document.getElementById('myTplDescInput').value.trim(), payload: buildMigrationPayload() });
+                saveMyTemplates(list);
+                document.getElementById('saveMyTplModal').classList.add('hidden');
+                showToast(`「${name}」をマイテンプレートに登録しました`);
+            });
+
+            // テンプレートモーダル（共有テンプレート＋マイテンプレートを描画）
+            document.getElementById('openTemplateModalBtn').addEventListener('click', () => {
+                renderSharedTemplatesList();
+                renderMyTemplatesList();
+                document.getElementById('templateModal').classList.remove('hidden');
+            });
+            document.getElementById('closeTemplateModalBtn').addEventListener('click', () => document.getElementById('templateModal').classList.add('hidden'));
+            document.querySelectorAll('.tpl-btn').forEach(btn => btn.addEventListener('click', () => { document.getElementById('templateModal').classList.add('hidden'); applyTemplate(btn.dataset.tpl, true); resetCameraView(); }));
+
+            // JSON移行
+            document.getElementById('openMigrationModalBtn').addEventListener('click', () => { jsonTransferTextarea.value = JSON.stringify(buildMigrationPayload(), null, 2); migrationModal.classList.remove('hidden'); });
+            document.getElementById('closeMigrationModalBtn').addEventListener('click', () => migrationModal.classList.add('hidden'));
+            document.getElementById('refreshJsonExportBtn').addEventListener('click', () => { jsonTransferTextarea.value = JSON.stringify(buildMigrationPayload(), null, 2); });
+            document.getElementById('copyJsonBtn').addEventListener('click', () => {
+                navigator.clipboard?.writeText(jsonTransferTextarea.value).then(() => showToast('JSONをコピーしました')).catch(() => showToast('コピーに失敗しました'));
+            });
+            document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(buildMigrationPayload(), null, 2)], { type: 'application/json' });
+                const a = document.createElement('a'); a.download = `coc_map_v30.json`; a.href = URL.createObjectURL(blob); a.click();
+            });
+            document.getElementById('importJsonTextBtn').addEventListener('click', () => restoreFromMigrationJson(jsonTransferTextarea.value));
+            document.getElementById('importJsonFileInput').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0]; if (!file) return;
+                const r = new FileReader(); r.onload = (ev) => restoreFromMigrationJson(String(ev.target.result || '')); r.readAsText(file, 'utf-8');
+            });
+
+            // 全消去・エラー・ズーム・PPTテキストボックス
+            document.getElementById('clearBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.remove('hidden'));
+            document.getElementById('confirmCancelBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                document.getElementById('confirmModal').classList.add('hidden'); saveHistory();
+                state.rooms = []; state.walls = []; state.curves = []; state.doors = []; state.objects = []; state.badgeCounter = 1;
+                syncActiveFloorToStore(); clearSelection(); render(); showToast('現在の階層を全消去しました');
+            });
+            document.getElementById('errorModalCloseBtn').addEventListener('click', () => document.getElementById('errorModal').classList.add('hidden'));
+            document.getElementById('zoomInBtn').addEventListener('click', () => { const r = viewport.getBoundingClientRect(); setZoomAt(camera.zoom + 0.1, r.width / 2, r.height / 2); });
+            document.getElementById('zoomOutBtn').addEventListener('click', () => { const r = viewport.getBoundingClientRect(); setZoomAt(camera.zoom - 0.1, r.width / 2, r.height / 2); });
+            document.getElementById('zoomFitBtn').addEventListener('click', fitCameraToWorld);
+            document.getElementById('zoomResetBtn').addEventListener('click', resetCameraView);
+            document.getElementById('flipDoorBtn').addEventListener('click', () => { saveHistory(); getSelectedEntities().filter(e => e.category === 'door').forEach(e => e.item.flip = (e.item.flip || 1) * -1); render(); });
+            document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
+                if (!state.selectedItems.length) return; saveHistory();
+                state.selectedItems.forEach(s => {
+                    if (s.category === 'room') state.rooms = state.rooms.filter(x => x.id !== s.id);
+                    else if (s.category === 'wall') state.walls = state.walls.filter(x => x.id !== s.id);
+                    else if (s.category === 'curve') state.curves = state.curves.filter(x => x.id !== s.id);
+                    else if (s.category === 'door') state.doors = state.doors.filter(x => x.id !== s.id);
+                    else if (s.category === 'object') state.objects = state.objects.filter(x => x.id !== s.id);
+                });
+                syncActiveFloorToStore(); clearSelection(); render();
+            });
+            pptDoneBtn.addEventListener('click', () => closePptBox(true));
+            canvas.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+            canvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = getPointerPos(e); setZoomAt(camera.zoom + (e.deltaY < 0 ? 0.1 : -0.1), p.sx, p.sy); }, { passive: false });
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        function init() {
+            const wrap = document.getElementById('defaultColorSwatches');
+            COLOR_SWATCHES.forEach(sw => {
+                const b = document.createElement('button'); b.type = 'button'; b.title = sw.name;
+                b.style.cssText = `width:20px;height:20px;border-radius:9999px;border:1px solid #64748b;background:${sw.hex};cursor:pointer;`;
+                b.onclick = () => { state.textStyle.color = sw.hex; document.getElementById('defaultColorPicker').value = sw.hex; };
+                wrap.appendChild(b);
+            });
+            applyTemplate('house', false);
+            bindEvents();
+            resizeCanvas();
+            resetCameraView();
+            document.getElementById('undoBtn').disabled = true;
+            updateActionButtons();
+        }
+        init();
+    </script>
+</body>
+</html>
